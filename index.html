@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+  @keyframes boot-reveal { to { visibility: visible; } }
+  html:not(.app-ready) body { visibility: hidden; animation: boot-reveal 0s 4s forwards; }
+  @media print { html:not(.app-ready) body { visibility: visible; animation: none; } }
+</style>
+<noscript><style>html:not(.app-ready) body { visibility: visible; animation: none; }</style></noscript>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=202611301414">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=202611301414">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=202611301414">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=202611301414">
+<meta name="theme-color" content="#FFD500">
+<title>API modelu językowego</title>
+<link rel="stylesheet" href="vendor/xterm/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.57.0/dist/umd/lucide.min.js"
+  integrity="sha384-Qp5jsYqEgOGiWD8YMQ6yXIycASOePxr9mmbt+Ua0Wu1IScYxo0Pxf7o3Kx6NWJID"
+  crossorigin="anonymous" async></script>
+<style>
+/* ============================================================
+   edulab tokens (edustyl tokens/colors_and_type.css)
+   ============================================================ */
+:root {
+  --font-display: 'Outfit', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-sans:    'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono:    'Roboto Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --paper:    #FFFFFF;
+  --paper-2:  #F5F3F0;
+  --paper-3:  #EAE6E0;
+  --surface:  #FFFFFF;
+  --ink:      #1C1917;
+  --ink-2:    #44403C;
+  --ink-3:    #625B53;
+  --line:     #E0DBD3;
+  --line-2:   #C9C2B7;
+  --line-strong: #857C69;
+  --yellow:      #FFD500;
+  --yellow-600:  #F0C800;
+  --yellow-soft: #FFD500;
+  --yellow-ink:  #1C1917;
+  --blue:      #1E8FC2;
+  --blue-600:  #177AA8;
+  --blue-soft: #177AA8;
+  --blue-ink:  #FFFFFF;
+  --green:      #00A651;
+  --green-600:  #078342;
+  --green-soft: #078342;
+  --green-ink:  #FFFFFF;
+  --red:      #E5322D;
+  --red-600:  #C92823;
+  --red-soft: #C92823;
+  --red-ink:  #FFFFFF;
+  --grape:      #7A5AC2;
+  --grape-soft: #7A5AC2;
+  --grape-ink:  #FFFFFF;
+  --primary:   var(--yellow);
+  --on-primary:#1C1917;
+  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink);
+  --track: color-mix(in srgb, var(--ink) 24%, transparent);
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --gutter: max(clamp(16px, 4vw, 72px), min(15vw, calc((100vw - 900px) / 2)));
+  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(33,30,26,.10), 0 2px 6px rgba(33,30,26,.06);
+  --shadow-md: 0 6px 18px rgba(33,30,26,.12), 0 1px 3px rgba(33,30,26,.08);
+  --shadow-lg: 0 16px 40px rgba(33,30,26,.12), 0 3px 8px rgba(33,30,26,.06);
+  --shadow-primary:  0 8px 22px color-mix(in srgb, var(--yellow) 30%, transparent);
+  --h2: 33px; --h3: 25px; --body-lg: 18px; --body: 16px; --body-sm: 14px; --caption: 13px; --overline: 12px;
+}
+
+/* ─── Reset / base ─── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body.edu { background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: var(--body); }
+:where(.edu) h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--h2); line-height: 1.12; letter-spacing: -0.015em; color: var(--ink); }
+:where(.edu) h3 { font-family: var(--font-display); font-weight: 700; font-size: var(--h3); line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); }
+:where(.edu) p { font-family: var(--font-sans); font-size: var(--body); line-height: 1.6; color: var(--ink-2); }
+:where(.edu) code { font-family: var(--font-mono); font-size: 0.92em; color: var(--ink); background: var(--paper-3); padding: 0.12em 0.4em; border-radius: var(--r-xs); }
+.edu-overline { font-family: var(--font-mono); font-weight: 500; font-size: var(--overline); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
+.edu-block, .edu-block h2, .edu-block h3, .edu-block p, .edu-block li { color: inherit; }
+:focus-visible { outline: 3px solid transparent; outline-offset: 2px; box-shadow: var(--focus-ring); }
+button { font: inherit; }
+kbd { font-family: var(--font-mono); font-size: 12px; padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface); color: var(--ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ─── Layout: header, progress, page head, bands ─── */
+.edu-header { position: static; z-index: 50; width: 100%; background: var(--paper); border-bottom: 1px solid var(--line-2); }
+.edu-header-inner { padding: 8px var(--gutter); display: flex; align-items: center; gap: 12px; }
+.edu-logo { width: 64px; height: 64px; display: block; margin-right: -6px; }
+.edu-wordmark { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
+.edu-app-title { margin: 0 auto 0 14px; padding-left: 14px; border-left: 1px solid var(--line-2);
+  font-family: var(--font-display); font-weight: 600; font-size: 38px; letter-spacing: -.02em; line-height: 1.1;
+  color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.progress { height: 6px; background: var(--paper-3); }
+.progress span { display: block; height: 100%; width: 0; background: var(--yellow); transition: width .5s cubic-bezier(.32,.72,.32,1); }
+
+.edu-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--paper-2); border-radius: var(--r-pill); flex: none; }
+.edu-seg button { border: none; background: transparent; padding: 7px 14px; border-radius: var(--r-pill);
+  font-family: var(--font-sans); font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.edu-seg button.active { background: var(--yellow); color: var(--yellow-ink); }
+
+.page-head { padding: 36px var(--gutter) 32px; }
+.edu-lead { font-size: 1.15rem; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.view-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.3rem, 5vw, 3.3rem); letter-spacing: -.025em; line-height: 1.05; color: var(--ink); margin: 0 0 14px; }
+
+.sec { margin: 0; padding: 44px 0 56px; border-top: 1px solid var(--line); }
+.sec.stone { background: var(--paper-2); }
+.sec > .wrap { padding: 0 var(--gutter); }
+.sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+.sec-head h2 { margin: 0; }
+.sec-head::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
+
+/* screens */
+.screen { display: none; }
+.screen.on { display: block; }
+.screen.on.enter { animation: screen-in .4s cubic-bezier(.32,.72,.32,1); }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ─── Components ─── */
+.ic { width: 18px; height: 18px; flex: none; }
+.badge { flex: none; width: 34px; height: 34px; border-radius: var(--r-sm); display: inline-grid; place-items: center; }
+.badge-lg { width: 46px; height: 46px; border-radius: var(--r-md); }
+.badge-lg .ic { width: 24px; height: 24px; }
+.tone-grape  { background: var(--grape-soft);  color: var(--grape-ink); }
+.tone-blue   { background: var(--blue-soft);   color: var(--blue-ink); }
+.tone-yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
+.tone-green  { background: var(--green-soft);  color: var(--green-ink); }
+.tone-red    { background: var(--red-soft);    color: var(--red-ink); }
+.tone-ink    { background: var(--ink);         color: var(--paper); }
+.badge.tone-ink { color: var(--yellow); }
+.tile-h { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tile-h h3 { margin: 0; font-size: 19px; line-height: 1.3; }
+
+.card { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; }
+.card-head { padding: 14px 22px; background: var(--paper-2); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-head .edu-overline { margin: 0; }
+.card-body { padding: 24px; flex: 1; }
+.card-body > p:first-child { margin-top: 0; }
+.card-foot { padding: 14px 22px; border-top: 1px dashed var(--line-2);
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.tiles .card-body p { margin: 0; }
+
+.edu-btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: none;
+  font-family: var(--font-display); font-weight: 600; font-size: 16px;
+  background: var(--yellow); color: var(--on-primary); border-radius: var(--r-pill); padding: 12px 22px;
+  box-shadow: var(--shadow-primary); transition: transform .12s cubic-bezier(.32,.72,.32,1), background-color .15s; }
+.edu-btn:hover { background: var(--yellow-600); }
+.edu-btn:active { transform: scale(.96); }
+.edu-btn:disabled { background: var(--paper-3); color: var(--ink-3); box-shadow: none; cursor: not-allowed; }
+.btn-ghost { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: transparent; color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 10px 18px; font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  transition: background-color .15s; }
+.btn-ghost:hover { background: var(--paper-2); }
+.btn-ghost:disabled { color: var(--ink-3); cursor: not-allowed; background: transparent; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.kbd-hint { font-size: var(--caption); color: var(--ink-3); display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.edu-chip { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap; }
+.chip-wait  { background: var(--yellow-soft); color: var(--yellow-ink); }
+.chip-ok    { background: var(--green-soft); color: var(--green-ink); }
+.chip-err   { background: var(--red-soft); color: var(--red-ink); }
+
+.callout { border-radius: var(--r-md); padding: 16px 20px; margin: 0 0 18px; }
+.callout p { margin: 0; }
+.callout.tone-red p, .callout.tone-red li { color: var(--red-ink); }
+
+/* stepper (exercise list) */
+.steps { display: grid; gap: 10px; margin-bottom: 22px; }
+.step { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface);
+  color: var(--ink); box-shadow: var(--shadow-sm);
+  transition: transform .15s cubic-bezier(.32,.72,.32,1), box-shadow .15s, background-color .15s; }
+.step:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.step:active { transform: translateY(2px); box-shadow: none; }
+.step[data-current="true"] { background: var(--yellow); color: var(--yellow-ink); border-color: var(--yellow); }
+.step-num { font-family: var(--font-mono); font-size: 12px; }
+.step-name { font-family: var(--font-display); font-weight: 600; font-size: 15px; line-height: 1.2; flex: 1; min-width: 0; }
+.step-state { width: 22px; height: 22px; border-radius: var(--r-pill); display: inline-grid; place-items: center; flex: none;
+  border: 2px solid currentColor; }
+.step[data-done="true"] .step-state { background: var(--green-soft); color: var(--green-ink); border-color: var(--green-soft); }
+.step-state .ic { width: 14px; height: 14px; }
+.step:not([data-done="true"]) .step-state .ic { visibility: hidden; }
+
+/* workbench */
+#task-card { scroll-margin-top: 16px; }
+.split { display: grid; grid-template-columns: minmax(300px, 30rem) 1fr; gap: 22px; align-items: start; }
+.task-goal { font-size: var(--body-lg); color: var(--ink); line-height: 1.55; margin: 0 0 14px; }
+.concept { background: var(--paper-2); border-radius: var(--r-md); padding: 14px 16px; margin: 0 0 16px; }
+.concept .edu-overline { display: block; margin-bottom: 6px; }
+.concept p { margin: 0; font-size: 15px; }
+details.more { border: 1px solid var(--line-2); border-radius: var(--r-md); margin: 0 0 16px; background: var(--surface); }
+details.more > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more[open] > summary { border-bottom: 1px dashed var(--line-2); }
+.hint-body { padding: 14px 16px; display: grid; gap: 12px; }
+.hint-cmd { font-family: var(--font-mono); font-size: 14px; background: var(--ink); color: var(--paper); border-radius: var(--r-sm);
+  padding: 12px 14px; overflow-x: auto; white-space: pre; }
+.verdict { min-height: 1.6em; margin: 0; font-weight: 600; }
+.verdict[data-state="ok"]  { color: var(--green-600); }
+.verdict[data-state="bad"] { color: var(--red-600); }
+.verdict[data-state="wait"] { color: var(--ink-2); }
+
+.term-card { position: sticky; top: 16px; }
+.term-card .card-body { padding: 0; background: var(--ink); display: flex; flex: none; height: clamp(300px, calc(100vh - 170px), 600px); }
+.verdict:empty { display: none; }
+.term-wrap { flex: 1; padding: 12px 6px 6px 14px; min-width: 0; }
+.term-wrap .xterm { height: 100%; }
+.term-boot { color: var(--paper); font-family: var(--font-mono); font-size: 14px; padding: 18px; }
+
+.cmd-block { display: grid; gap: 10px; margin: 0 0 16px; }
+.key-info { margin: 0 0 14px; max-width: 46rem; }
+.key-box { margin: 0 0 24px; max-width: 34rem; }
+.key-label { display: grid; gap: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--ink); }
+.key-input { font-family: var(--font-mono); font-size: 15px; text-transform: none; letter-spacing: 0; }
+.key-note { margin: 8px 0 0; font-size: var(--body-sm); }
+.key-note a { color: var(--blue-600); }
+.key-note [data-key-status][data-state="ok"] { color: var(--green-600); font-weight: 600; }
+.key-note [data-key-status][data-state="none"], .key-note [data-key-status][data-state="bad"] { color: var(--red-600); font-weight: 600; }
+.key-compact { max-width: none; display: grid; grid-template-columns: minmax(240px, 30rem) 1fr; gap: 6px 18px; align-items: end; margin-bottom: 16px; }
+.key-compact .key-note { margin: 0 0 12px; }
+@media (max-width: 768px) { .key-compact { grid-template-columns: 1fr; } .key-compact .key-note { margin: 0; } }
+.field { margin: 0 0 16px; }
+.field > label { display: block; margin-bottom: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--ink); }
+.input { width: 100%; padding: 11px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  font: inherit; font-size: var(--body-lg); background: var(--surface); color: var(--ink); }
+.input::placeholder { color: var(--ink-3); }
+.parts { margin: 0; padding: 6px 16px 14px; display: grid; gap: 10px; }
+.part { display: grid; gap: 2px; }
+.part dt code { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+.part dd { margin: 0; font-size: 15px; color: var(--ink-2); }
+.tips { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 24px; }
+.tips li { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+.tips li kbd { flex: none; }
+.term-foot { background: var(--surface); }
+.term-tips { font-size: var(--caption); color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.steps { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+/* gateway log */
+.gw-card { margin-top: 22px; }
+.gw-intro { flex: none; padding-bottom: 8px; }
+.gw-intro p { margin: 0; font-size: 15px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; padding: 10px 16px; background: var(--paper-3); border-bottom: 1px solid var(--line-2);
+  font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+td { padding: 10px 16px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: middle; }
+tbody tr:nth-child(even) td { background: var(--paper-2); }
+tbody tr:last-child td { border-bottom: none; }
+td.mono { font-family: var(--font-mono); font-size: 13px; color: var(--ink); white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.gw-empty { color: var(--ink-3); }
+.gw-tag { font-family: var(--font-mono); font-size: 11px; padding: 2px 7px; border-radius: var(--r-pill); background: var(--paper-3); color: var(--ink); margin-left: 4px; }
+
+/* results */
+.stats { display: grid; grid-template-columns: 260px 1fr; gap: 22px; align-items: start; }
+.stat { border-radius: var(--r-lg); padding: 24px 26px; }
+.stat .num { font-family: var(--font-display); font-weight: 700; font-size: 56px; line-height: 1; display: block; }
+.stat .edu-overline { color: inherit; }
+.res-list { list-style: none; margin: 0; padding: 0; }
+.res-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.res-list li:last-child { border-bottom: none; }
+.res-list .res-state { margin-left: auto; }
+
+.foot { padding: 22px var(--gutter) 34px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--caption); }
+.foot a { color: var(--ink-2); }
+
+@media (max-width: 1100px) {
+  .edu-app-title { font-size: 30px; }
+  .split { grid-template-columns: 1fr; }
+  .term-card { position: static; }
+}
+@media (max-width: 768px) {
+  .edu-app-title { font-size: 19px; margin-left: 8px; padding-left: 10px; }
+  .edu-logo { width: 44px; height: 44px; }
+  .edu-wordmark { display: none; }
+  .tiles, .stats { grid-template-columns: 1fr; }
+  .kbd-hint { display: none; }
+  .sec-head { flex-wrap: wrap; }
+  .sec-head h2 { flex: 1; min-width: 0; }
+  .sec-head::after { flex: 1 0 100%; }
+  .term-card .card-body { height: 360px; }
+  .hint-cmd { white-space: pre-wrap; word-break: break-word; }
+  .steps { display: flex; overflow-x: auto; position: relative; gap: 8px; padding: 2px 2px 8px; margin-bottom: 14px; scrollbar-width: thin; }
+  .step { flex: none; padding: 8px 10px; }
+  .step:not([data-current="true"]) .step-name { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.on.enter { animation: none; }
+  .progress span { transition: none; }
+}
+</style>
+</head>
+<body class="edu">
+<header class="edu-header">
+  <div class="edu-header-inner">
+    <img class="edu-logo" alt="edulab" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAAD6CAYAAACI7Fo9AAAcIElEQVR4Xu1dTXIcR3bOLACUFzMkvRVHYpOSIxyhhaATCDoBwaXDC4InIHQCgScgdAKBO+8EHsCh1gkGs5sIi2CDIrg1OB5HjAmyyi+ru4Hq6qrKn8qsyp8PEfYw1Pnz3vfeVy/z5R9n+AMCQCB6BHj0GkJBIAAEGIgOJwACCSAAoidgZKgIBEB0+AAQSAABED0BI0NFIACiwweAQAIIgOgBG7koitJ+nHP65/zfyz/x30xUq7ezbN+kLdTxBwEQ3R9bNEoiiGdKWteqVT80rvtC+/0QANH74We9dsjkqY4GfP04WTdYIA2C6B4YyueobQOe2PWzgZHrNkB01wg3tJ+y44c8YhnBVax1CaJbg7K5ITh2O8Apf/Acu91a8yC6I8ThxHrA4oOoh5duaRBdFzGUd44APpL2IQbRe2KKSNQTQEl1kN4OviC6IY5wQEPgDKvhg2oI3KIaiK6JHwiuCZjl4sDfDFAQXRE3OJgiUAMWg03UwQbRMUdU9xaUDBYBED1Y00FwIKCOAIhewwrDQXXnQclwEADRw7EVJNVEAB/ta8CSJzqcQZM9gRWHfecGS5rocILAWNtD3NRtnSTRUzd6D76gaqAIJEd0kDxQT7Uodoo+kAzRUzSuRW6gqcARSILoIHngXupQ/FR8I2qip2JEhzxIoukU/CRaoqdgvCRYCCWtIBAd0XGc0YpfJNtIrAEiOqIn66FQ3BoCMZI9GqLHaBxrnouGtBGIzZ+iIbq2JVEBCCggEAvhgyd6LIZQ8DkUAQLGCARLdBDc2OaoaIBA6P4WLNENbIUqQKAXAiGTHUTvZXpUTg2BUMkOoqfmqdC3NwIhkj0YoocIbm+PQgPeIhCaPwZB9NBA9dY7IViyCHhPdJA8Wd+E4hYR8J7oFnVFU0DACQIhBCNviR4CeE68Bo0GiYDv/uol0X0HLUhPhNDOEfDZb70kunOLoAMg4AgBX8kOojsyOJpNFwEfyQ6ip+uP0NwhAr6RHUR3aGw0DQR8QcALovv29fPFOJADCNhCYHSig+S2TIl2fETAF/8eneg+GgcyAYHYEADRY7Mo9AECDQiA6HALIJAAAqMQ3Zd5SwL2hYpAoERgFKIDeyAABIZFAEQfFm/0BgTYGCPaQYk+hoLwKyAABDB0hw8AgVEQGDroDRrRR0EUnQIBTxEYkuyDEH1IhTy1KcQCAqMiMAjRR9UQnQMBjxEYKgg6J/pQinhsS4gGBDoRGIIjzokOGwMBIDA+AiD6+DaABEDA+dq6M6IPMRyBfwABIKCGgDOiq3WPUkAACAyBgBOiI5oPYTr0AQTUEXBCdPXuURIIAIEhELBOdETzIcyGPoCAHgLWia7XPUoDAca+nHz2IM/znYKzbcJjm1LQtxnnU4EN5/z4Jtt8fjKbXaSClYtgaZXoLgRMxbgp6vnF5M6jvCgOWMEmMv0540enr88fy8rF8rttLlkjum3BYjEY9FhHYHsyuf234v1PRcF2dfDhGf/+dHZ+qFMn1LK2+QSih+oJgcotSP6uuPyFhudimK71x7Ps6enszYFWJRQuEbBGdOAJBFQQuHf3jiD5TmNZzn+lYfyMIveMItqTcq5e+dvIsu9+m72ZqvQTQxmbUd0K0W0KFIOBoEMzAvcnfzoo8vyHhl9ffJLd2P/rbDYTv305+dPOxzz/ZaUcfQRenZ03fyAAuBQBK0SX9oICySOwGLK/qkfppnl3U9RPLZovHcZWEO1NdFuCJM+EyACgqPxtVaU8L3YLVuxX/xtl0n+kTPrKf0M0d+MIvYnuRiy0GhIC/zK5s/0xLx4UnO+qJtloffzdTb41qa+PI5q7sXwvoiOauzFKKK3qrIPXdUI0V7eyDZ71Irq6qCgZEwJfTD7bzYuPz1Q2urTp3TTnRjR35yUgujtso2z5/ud3ntXn2iaK1okuhv8f8uLPtUz7xSd865tlNt6kn1jq9I3qIHosnuBYD6WNLpyd8YIfs4zNMsZPliLlrNgu8uJZVcQ60RuTcKIC5xc0nz+gjTI/OlYx6uZB9KjNa0c5Ocn580+yrYOmyNs2j28Zup9QMu/rRqnpkAtF98cpR/c+UR1Et8OFqFuhufOfW7LpKxtdqiDIEnWbGf/mv2bnV1Ff1C33wOeXBzQ1eNJC9qSj++BE79Nh1IyIULm23WxNWXOhvlKijvO/0C631r3u5TC+yI8o2Xe3CVLsedd3NER0fcySqdGYICPts4w/fjk7P6oCsRje/9y6j/2qMH9+K9val50vl0X3LNt4+HL2+3EyxlgoahpkQfTUPEVD3+YhO3/+6vX5XgPJJSfS2ufxXSK1RndK0m1y9l19+K+hXpBFByO6aUdBopqw0OUQPP/48woEDQdL+iTqVOFd9DFdS9RxfnKLb30nGx2o9hNzOUT0mK3bQ7d7n38qhsUPqk00Zcrv3/3058YLJOijQFnyPVtZ8vllFZfi+Oqtqkycs+PTs7cPe6gaXFWTYAuiB2dm9wL/62Qy+b/8/ataTy9evX67ciNM29q3q5tg2nIGSM7JfQJEl2OUXIn7kzv79Q0uTcmvpi2rTYk6mwDSst0enYT7qd5mqsk5VWy1iG4yZFAVBOX8QYC2uR5W17LFSbPTs/OV214ao/5Al0Pc+/zOEWPFo1r+IMnknKrXaBFdtVGUCxsBitQi8XV9nryBwE2RdcioSjKu76JLKDmnG3SVia7bcNiunrb0lIgrVhJeDZcyNkVVmsMr+1NfhFNPzunycTDD9DUs6g+HwDrR169ZVon6JhJ/9dVXf/jH/178+0rdDf6fL1+++a3eHpJz6giD6OpYJVGyKZPefADlU7r/rfrwwvpGGhPA7t+//3nx4R9n1bpZxv7t5eztfzS1h+ScGsoguhpOyZRSJrrC8N4ENF2iiz6QnJMjDaLLMUqqRFOEvJXd+Ofq7rOmjLutZTUTopdkTzA5pzNPVyK6ToNJsSJCZZtOq9WTbKpR3wQeU6KnnpyTYQ2iyxCi34UT/Z19+Fq8+Elv22wXjNOacjG5mqNyNqOrUGacFRf0306yLJvSiyK/KjTtXZE60ZvW0JuiPj3AcM/Wdlci+8o219PT03cqQCE5146SEtFVQI6tjCD3/7DLBzSa2dV9DHCJhdiHLZ79pSOdz0PBRyWbrhL1x9IXyblm5EH0Gi7zc9Dvn9Ad5fv1V0WMnVfce1YUhzezGz/6ftJKhehryS+6K+7V2duJMT6WKyI5tw4oiF7BZH79ETu0RvA63kT4jLN9nyP8vbury2ZNN8mofAwsc1e7uVSSc6r5MynRVRvStoRHFdRvRyGh6Rok+v8XQnwalk/F/xJGOwt1brdebljRVwzpb/Ibj32M7kq74mofA0Ji7TKKsc1b2jR//9/r39r0jrWWviozSOxELxM4BRO3o6wc2qjh8oKWj4632NZUlnASS0/v2eUunf4S5F85z73Spqc3pCjtinO0hi7zRdnvX04+e0AJ092CEqZdT0OleKxVSnQZuCH/XiZuCkYvjrSRXO1+szYM5uvNlwdrJ62WFYjsG5w/9OXNb5VlM5dr6Ca+JGSmY6uP6LTdnk79IQ/g6MjlqmyyRG/Lzi6Abr3G2MQQC3IctkV4W5tNTGSr1lEhukqZvnKo1J/fJUePQhRF622yne3QRzalV2CSJHoXyV2Sbqx+VYgjyqjsinO9hi6TtfxoFpc/yW+blbUk5q3rzzbLa4VZIjmit5FNbAzZ4GzH9a2i5VCzKI7rd5+F6T5zqYc6nkrr90+KPBcjo+4/Oj/PaeMSzcWnYhPTJtuc/RMlUNfunBvoogyZuEP8nhTRxyb50qDle+IFm0ZB9gHW0JVWRYi0tHR59Ee2ddy2mhHCsqAJ6VUS5skQ3SbJ55n1Dw9YTo8H8vlRTYogM5bxkxts84UsMy/KR0N2zai4eJjhmcCNEpFPZYlI6XXS1D+1cyBrR2AeK9FVPg5JEH0xrxPvh60soekO10uC55c/SDO8tL6u4sRRkF2T6PVHIbpyIp1LnzSS2ODZngrBl0QA0Vs+CSpDApWvydhl2q4l1km8yZfi1rWkr+jB6eu3T7v0X+yp36WDMuXIYPlXbsKp3tsmRg10pdPYWBZFvrfyJpou0Wtr8EKfjieeWl5/MVv2BNEjJ3oZiYvLk7U5seKmFclSXCf3KLN7dPr6/LEuQX09ONKXLPUNOUtcqmTvGq7rfJzrmPeVXdeGPpXvHLrHEtEF4K1klZBdSnKKaKJ9AnK7LblmQvbUiF6N7HTd9E9N06M+JBftg+g+fXocyqJL9q4EHu1XF4dTjqriLjZxiEMxX9fV0CV7ikSffzD5kQuSg+gOieVj06pk7yj3F3rYb6dtCWd+mOKS1nprDwwsnFh1GJ8q0Zt8xtbe9Jgjumz0nUTWve48MrLnNAxvevZHnFzrInm1n8Yz0RpkB9EXaGom+7qCS8xElwXVJIkum7M3HnLRIPkS9Dayb2b8G9kOvFSILrah0pq6WGFYn+7QbsWbfGti6zgviC77HET6uzTRttTbgORdZFcZiiZDdFoyvMk2D98Vl+vvnxOIfRNwSzss1uTFHvnrQzAWRwtjUwRDd4kFpGTvQfJrssufOKqLmRLRT2dvDhZLatbIXm5GYvxbVuQ7tEdBjBjW7xsA0cf+Pg3bv2niTVVKlVtbUie60L8P2ZWIvW6wtTffVW3qWzlEdEWLrJHdQiS3HdHrDykoqma1mMlHazVJ2T26USW7IbFXsEjp8olkk3FN3r9wnl1aGru4ybaOrCWBDK5e+mLy2W6ef/y5KifP1h87tMpi6TSnv0wqH4oustPKx1QEf9MLPMX5Bop+UyL50cvZ78dD4jdmXyD6AOirOHddjMbLDRW37LpQqe2Aie7DDapYdJJdQ8ElsekjOd1gbCpb7dBo2quiGLp7YA5V566L2rEWfyguqxxKNdpTIC5cpMMs9YSW/u2vOliYkD0VYtdtD6IPxYaOfnScu9pM23tiHqgkrrp+d4NvbaucvdeZozeObFqW3kTZVIkNovvAgpoMpkQXzfh6Zt00kWWCxSKyH4tjuyC2mYNjjm6Gm1YtE+eudjCfHxfk6OyuVscOCute1rE+HdHfU+BAjeiaxNDdA5P2JbpQoRzGsw/7axc/DKUf3ejCeXYkdrH1WY2wgcVQKsfUDyL6ANa07dwiws+fbh7mT9ykaitbbRuLYRAIvxcQfQAbwrmvQQYWAzhcQxfJ3DAzDrzzXuHcIPqY/if6RkQfwAIgOog+gJt1doGIPoAFQHQQfQA3Myf62MLF0j+IDqKP7csYug9gARAdRB/AzRDRxwYZRAfRXfqgbLMMknEu0a+0PRbR6frpb+nq5EmRFxMhTsHpppXFX/lWHCvovbjsImPshF4cPdPdt24C31hYmMgaSh0Q3RNLDeXc5b74nD1aXLZ4fTeaKg6czXjB6ax2dvzb7PcXqtV0yg2FhY5MKZSVztFVvhYpANVHR5fOPX+d9P2T+THS+cuuVv7o7DtF/eMb2dZTm5HeJRZW9I60ESnRI9V7ULVcOPfi+eEfms+JW1ZP8XVYlV5dYKHSb+plQPQBPMC2c9MNsU9opHWgdZ0S3YFHql6sqFt7rVUGhXgu6Wa29T0OtciQ8u93EH0Am9gi+uKd959X7iZvkp9ITcPuKd0fP91iGyddQ28xMvg7+7BNr9PsND3VvNY8Dekznj02vW/NFhYDmC2ILlSn1iC6BXMKAn5kl7fbTnjZcG7Z++zinDjN0Y82MnbU56TZ8r32vGD7Ta+nLOGi6H5I0f2pbnRXxUKGqQWzRdEEiD6QGVeuiaa5LL3N9rDu/KrO3Sby/c8//aFg7KA5ePN34mXXP7KtY13SySBavA4rpgjfNpbl/IT0/U6nXxUs6NnkZ7QsuF/22YKpTHb8voqAUkRX/WqkBm7jww8Nzq/i3O0kb34rvOQAvVtGUfVAh2gmNhJ6FgU7bHz/XZPsMiwa30bX7MNEx9jrgOiGFu58yonWozc5f7gcQsucW5fkYpiecb772+zN1FB87WrVe9sa5u3Kkb0Li0aSX80V9EcP2kpGXEGJ6BHrb6Sa9L22+ZDzYoPILshoQvRWp7f4goyJ8iTXIQ2rn5iSvQmLxSOLvygkGZU/KCa6hVZHZ6QNomtaV4nklTbFa6D1t9Zlr6m2Rzb+/Fa2te96qC6DpOOtOikR60Snvl7QHORr5c0+GMZfmccJ0XUalTlKqL93PcZICbEjctaDxnlsTeEuoneR/NXr8z1fsDMlewPRW1Tiz+c/FI9MRw++YOWDHIjoilZQeXFV9Q72NqKHQvIlZCZkVyF69Y25ttdqaGokHT0omjaJYiC6gpmbHjwsqzXMl1WeEWoiemgkNyV7F9FFkpGulN6rb8ZpfZqKs+PTs7cPFUyYfBEQXcEFyDnFO2cPVopSso3WkO81zZcXDyQerdVZNkDRaJOzx8usfKgk1yH71d785fp4HXe6N55WKnY7Nh2t24DaePX6bZI+rDuVThIkBW6vFKG95QdFnv+w7pvde7/vT+7s01nwZ239id1l9NttymLvrZfRf8BQVy+b5buG8Rlnh7TT7rBjb/4Levt9ry3J2N42O3t19nZiU49Y29Iiuu5XJBbQJO91d84VF88NU6Ku+Fodj7BILo3sLYq3DdWrxVd2yVV+6Ps0lLot/CtpwkMtovun8rAStSeGVjfINEnVNioIPZLX5VdefuT810/41l7bgZvFUF9shV0f7UiG+cN6xfC9gegDYN6RBb7aINMmxmLvuBjCtkf3+YUP4nDK8z6HUwaAYqWLxdtwj+htODoM034BRnn4hrOD09m5mLY0/i1GUM0baEbeMDQ0rk39gegDWaErOot59+nr8++7RJmfRBPnySWvo1LSTsxv6cDKi7E3yXR9vGhD0KPmPMNqLbHaIHuksVzhKPKfGufzILmxh2Pobghd91731ax6UxfL11HJoemF1OJWpxiLa514xqY+kF5cOknk3i14sau2o40//4QO38jOxf8tv2weqpfghJm3MHSv1mom0bxEz0QQ085M+vK5jhiKU2Q+biMqRbD909mbH7t00CL8siGK9Jz6pUscp7SX/lfXGImz4e/ZhwesyOlyCrar3h9/vpHxI9nhm/mURkTx5iG/bMuwujzplgTRe9q+81RX+SnlU0o6PZZdsHh94YPCkL4usyC+uLq5YCdZtkH/zs9M5veC0B/Yh7t5nu+Q4BO6j25CIw76t/rf8gIMulTyUEVniuJ01n5x9rzWzRin9NQ1DaukEdHDUnEYaWVZdZ0bWRY78fZI8tVNOqaq0IeAqq7eF7dsS5PIrSKI66tov/9NtnWkkk+gqc+jPmvrplCEXK/PSBpEt2j5+Zp5cdyaZCvn2gUl694+Ven2KsrTfNga6VU6Vi2zIPcNut1GFr2XTcqG6eUgKOPfd2XlVcVDuWsEjIne5+sSswHm218vaemo4dTVUnG6mIIujjh4OTtfnNCSI3JNerbDOA2nZRl7eZPaJcRQmuxOl07yqQ65RUeLjUPPOqcC9OGgrcF7JtMObWUCq9CXb8ZEDwynwcVVWzOnl1F4dkhLTs9VhrtVJebE/7hDW3N3aC69TYbclmbvdVGgTS30QZlllO0XzzaZEPDLyWcPKNEmLprcaeteZW1dV3SUX0UARHfsEZ33rV1F+PkmGUpg/ag6BG4TW0TOgvHb4vrmZZny7TWRWGv4I5JNrwcaZVLv4g9s80T3w7P+Ebp8sNgr0Nhvpc9B7r1zbGbvmwfRBzDRYjvnQeMVTLX+KaF1TOQ79mG9XBcaEb0pY0/r67QEVxS3O+vTaIGG6fsmowRduUIv33fYLvQH0Qf0gvIBhvzyoHP+XpEnBNJrkbv0OP4r3aV3IFtbH9AsSXTVm+g2vjZJIF1RcrEBhR5FVNgVdz28n1LGXrx0Osgmma6pwUfGv2V5sa0Uua8aUts8k5ovyPS1xa/eRJcJit/bEVjuiqODIOIl1LtaWNHcmub1tEEmm9II4cLFDrnFfP9WuYGGEn4096dsv2RIvqaEfPurlt6JFQbRIzP4fJNMvkvD9V3j7Dmt0xMstD2WzYj89H/zP7FbTnwMmiCb74K7GjbcFhl8Kks74tpPoEmhp+E5HcY5cvF6jLRvFGhEABHdQ8dYHJjxc5NMG14Gm2c8hD5akawR3dYQI1qkDRRb3SRDkVbrlhqDDjWq9Nk8o9ENilpCwBrRLcmDZjoQqG2SEfNljeupekJLt7qwgvICGTvZYGyKZbGeeA5c3SrREdUHth51t7JBJi+qc2y95B61VUZpmuOL3XC0zXVGB3HKDTRYChverrZ7tEp028KhPXsILD8I1Rb77oCzJx1aqiLgImBaJ7oLIeEGQAAI9EPAOtH7iYPaQCBtBFwFSidEdyVs2i4A7YGAOQJOiG4uDmoCgXQRcBkgnRHdpdDpugI0jxUB13xxRnRhENfCx2p06AUEbCPglOi2hUV7QCBGBIYIiM6JPoQSMRofOgEBmwg4J7pNYdEWEIgNgaEC4SBEH0qZ2JwA+sSNwJC8GIToSMzF7bDQzn8EBiO6/1BAQiAQLwKDEn3IoUq8JoNmoSMwBg8GJTqG8KG7KOQPFYHBiQ6yh+oqkNsGAmNEcyH3KES3ARjaAAKhITAWyUH00DwF8gaLwJgkH53oYysfrNdAcCCgicDoQ3eQXdNiKA4EDBAYnegGMqMKEAgGAV8CmRdE9wWMYLwHggaBgE9+7QXRseQWhN9CyIAR8IboIHvAXgTRvUfAK6KD7N77CwQMFAHviA6yB+pJENtrBLwkOsjutc9AuBYEfEq+1UX0luggO/gUEgI+k1zg6DXRQzI0ZAUCPiMAovtsHcjmPQK+R/IlgCC6964EAX1FIBSSBzd0DwlYX50TcqWJQHARHWRP01GhdT8EgiM6svH9DI7a/RAINdAESXSQvZ+zorYZAqGSPLg5et08IQNv5mqoNQYCMfhZsBF9DIOjTyAQKgIgeqiWg9zOEYghkke5jh6TYZx7MTpICoHoIjrInpT/OlE2Rh+KjuhOLI9Gk0AgRoJHOXRPwhuhpBMEYiZ58MtrKhaP3YAqGKBMOwKp+AeG7mBBsgikQvIkInrVi1MybLLsVVQ8NV9ARFd0DBSLA4HUCJ58Mi5Vg8dBVzMtUrY5IrqZz6BWQAikTPDkIzrm7gEx1VBUQfAyEcV5YdhENNUQ0SumxJc/Dr+GHdftCKLXMEEUiIPs0GIVARC9xSNA+LCogijebS8QXeLPcCC/CQ/7qNkHRFfDicGhFIEaqBjsoQc0iK6HV0l4ZHI1QbNUHNibAwmim2OHmgMhAIL3BxpE748hWnCAAMhtF1QQ3S6eZWuYPzoAFU32QgBE7wUfKttAANHbBopYXnOPokIPiPKrIAEPBaexWAQR3SKYaKodAUTtcb0DRB8X/6s5vfhHTIcvQGwPHKsiAojulz2upAmNKKHJ66nZnYkFojuD1n7Dy3ntWPPbar9jyWAf1TRaBNEjtnP9w1CNust/xzZliNicvVQD0XvBh8pAIAwEQPQw7AQpgUAvBED0XvChMhAIAwEQPQw7QUog0AsBEL0XfKgMBMJAAEQPw06QEgj0QgBE7wUfKgOBMBD4f4fKYfp9jVxvAAAAEGRlQkcxNTk4NUQ2OTcwRjYzNDExig0y6AAAAABJRU5ErkJggg==">
+    <span class="edu-wordmark">edulab</span>
+    <h1 class="edu-app-title" data-i18n="title">API modelu językowego</h1>
+    <div class="edu-seg" role="group" aria-label="Język / Language">
+      <button type="button" data-lang-btn="pl" aria-pressed="true">PL</button>
+      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span></span></div>
+</header>
+
+<main id="app" data-screen="welcome" data-step="0" data-total="9" data-lang="pl" data-vm="idle" data-done="0">
+
+  <!-- ─── Welcome ─── -->
+  <section class="screen" id="scr-welcome" aria-labelledby="welcome-title">
+    <div class="page-head">
+      <h2 class="view-title" id="welcome-title" data-i18n="w_title"></h2>
+      <p class="edu-lead" data-i18n="w_lead"></p>
+    </div>
+    <section class="sec stone"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink"><i data-lucide="cpu" class="ic" aria-hidden="true"></i></span><h2 data-i18n="w_how"></h2></div>
+      <div class="tiles">
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-grape"><i data-lucide="terminal" class="ic" aria-hidden="true"></i></span><h3 data-i18n="t1_h"></h3></span></div><div class="card-body"><p data-i18n="t1_p"></p></div></div>
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-blue"><i data-lucide="shield-check" class="ic" aria-hidden="true"></i></span><h3 data-i18n="t2_h"></h3></span></div><div class="card-body"><p data-i18n="t2_p"></p></div></div>
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-green"><i data-lucide="key-round" class="ic" aria-hidden="true"></i></span><h3 data-i18n="t3_h"></h3></span></div><div class="card-body"><p data-i18n="t3_p"></p></div></div>
+      </div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink"><i data-lucide="terminal" class="ic" aria-hidden="true"></i></span><h2 data-i18n="w_tips"></h2></div>
+      <ul class="tips">
+        <li><span class="badge tone-grape"><i data-lucide="mouse-pointer-click" class="ic" aria-hidden="true"></i></span><span data-i18n="tip_type"></span></li>
+        <li><kbd>Enter</kbd><span data-i18n="tip_enter"></span></li>
+        <li><kbd>↑</kbd><span data-i18n="tip_up"></span></li>
+        <li><kbd>Ctrl</kbd>+<kbd>C</kbd><span data-i18n="tip_c"></span></li>
+        <li><span class="badge tone-yellow"><i data-lucide="keyboard" class="ic" aria-hidden="true"></i></span><span data-i18n="tip_btn"></span></li>
+      </ul>
+      <div class="sec-head"><span class="badge badge-lg tone-ink"><i data-lucide="key-round" class="ic" aria-hidden="true"></i></span><h2 data-i18n="key_h"></h2></div>
+      <p class="key-info" data-i18n="key_info"></p>
+      <div class="key-box" data-key-box>
+        <label class="key-label"><span data-i18n="key_label"></span>
+          <input class="input key-input" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-…" data-key-input></label>
+        <p class="key-note"><span data-key-status></span> <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" data-i18n="key_get"></a></p>
+      </div>
+      <div id="support-err" class="callout tone-red edu-block" hidden role="alert"></div>
+      <div class="btn-row">
+        <button type="button" class="edu-btn" id="btn-start"><i data-lucide="play" class="ic" aria-hidden="true"></i><span data-i18n="start"></span></button>
+        <span class="edu-chip chip-wait" id="vm-chip-w"></span>
+        <span class="kbd-hint"><kbd>Enter</kbd> <span data-i18n="k_start"></span></span>
+      </div>
+    </div></section>
+  </section>
+
+  <!-- ─── Active: exercises + terminal ─── -->
+  <section class="screen" id="scr-active" aria-labelledby="task-title">
+    <section class="sec stone" style="border-top:none"><div class="wrap">
+<div class="key-box key-compact" data-key-box>
+        <label class="key-label"><span data-i18n="key_label"></span>
+          <input class="input key-input" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-…" data-key-input></label>
+        <p class="key-note"><span data-key-status></span> <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" data-i18n="key_get"></a></p>
+      </div>
+      <nav class="steps" id="steps" aria-label="Kroki"></nav>
+      <div class="split">
+        <article class="card" id="task-card">
+          <div class="card-head">
+            <span class="tile-h"><span class="badge tone-ink" id="task-badge"></span><h3 id="task-title"></h3></span>
+            <span class="edu-overline" id="task-count"></span>
+          </div>
+          <div class="card-body">
+            <p class="task-goal" id="task-goal"></p>
+            <div class="concept"><span class="edu-overline" data-i18n="concept"></span><p id="task-concept"></p></div>
+            <div class="field own-field" id="own-field" hidden>
+              <label for="own-q" data-i18n="own_label"></label>
+              <input id="own-q" class="input" type="text" maxlength="300" autocomplete="off">
+            </div>
+            <div class="cmd-block">
+              <span class="edu-overline" data-i18n="cmd_label"></span>
+              <div class="hint-cmd" id="hint-cmd"></div>
+              <div class="btn-row step-actions">
+                <button type="button" class="btn-ghost" id="btn-type"><i data-lucide="keyboard" class="ic" aria-hidden="true"></i><span data-i18n="type_for_me"></span></button>
+                <button type="button" class="edu-btn" id="btn-check"><i data-lucide="check" class="ic" aria-hidden="true"></i><span data-i18n="check"></span></button>
+                <button type="button" class="btn-ghost" id="btn-next"><span data-i18n="next"></span><i data-lucide="arrow-right" class="ic" aria-hidden="true"></i></button>
+              </div>
+              <p class="verdict" id="verdict" data-state="idle"></p>
+            </div>
+            <details class="more" id="parts">
+              <summary><i data-lucide="circle-help" class="ic" aria-hidden="true"></i><span data-i18n="parts"></span></summary>
+              <dl class="parts" id="parts-list"></dl>
+            </details>
+          </div>
+          <div class="card-foot">
+            <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> <span data-i18n="k_check"></span> · <kbd>1</kbd>–<kbd id="k-max">4</kbd> <kbd>←</kbd><kbd>→</kbd> <span data-i18n="k_nav"></span></span>
+          </div>
+        </article>
+        <article class="card term-card">
+          <div class="card-head">
+            <span class="tile-h"><span class="badge tone-ink"><i data-lucide="terminal" class="ic" aria-hidden="true"></i></span><h3 data-i18n="term_h"></h3></span>
+            <span class="edu-chip chip-wait" id="vm-chip"></span>
+          </div>
+          <div class="card-body"><div class="term-wrap" id="term"><div class="term-boot" id="term-boot"></div></div></div>
+          <div class="card-foot term-foot"><span class="term-tips"><kbd>Enter</kbd> <span data-i18n="term_tips"></span></span></div>
+        </article>
+      </div>
+      <article class="card gw-card" id="gateway" data-requests="0">
+        <div class="card-head">
+          <span class="tile-h"><span class="badge tone-ink"><i data-lucide="server" class="ic" aria-hidden="true"></i></span><h3 data-i18n="gw_h"></h3></span>
+          <span class="edu-overline" id="gw-used"></span>
+        </div>
+        <div class="card-body gw-intro"><p data-i18n="gw_lead"></p></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th data-i18n="gw_time"></th><th data-i18n="gw_req"></th><th data-i18n="gw_model"></th><th data-i18n="gw_key"></th><th data-i18n="gw_status"></th><th class="num" data-i18n="gw_tokens"></th></tr></thead>
+          <tbody id="gw-body" aria-live="polite"></tbody>
+        </table></div>
+      </article>
+    </div></section>
+  </section>
+
+  <!-- ─── Results ─── -->
+  <section class="screen" id="scr-results" aria-labelledby="res-title">
+    <div class="page-head">
+      <h2 class="view-title" id="res-title" data-i18n="r_title"></h2>
+      <p class="edu-lead" data-i18n="r_lead"></p>
+    </div>
+    <section class="sec stone"><div class="wrap">
+      <div class="stats">
+        <div class="stat tone-yellow edu-block" id="res-stat"><span class="num" id="res-score"></span><span class="edu-overline" data-i18n="r_done"></span></div>
+        <div class="card"><div class="card-head"><span class="tile-h"><span class="badge tone-ink"><i data-lucide="list-checks" class="ic" aria-hidden="true"></i></span><h3 data-i18n="r_list"></h3></span></div>
+          <div class="card-body"><ul class="res-list" id="res-list"></ul></div>
+          <div class="card-foot"><div class="btn-row">
+            <button type="button" class="btn-ghost" id="btn-back"><i data-lucide="arrow-left" class="ic" aria-hidden="true"></i><span data-i18n="back"></span></button>
+          </div><span class="kbd-hint"><kbd>←</kbd> <span data-i18n="back"></span></span></div>
+        </div>
+      </div>
+    </div></section>
+    <section class="sec"><div class="wrap">
+      <div class="sec-head"><span class="badge badge-lg tone-ink"><i data-lucide="flag" class="ic" aria-hidden="true"></i></span><h2 data-i18n="r_next"></h2></div>
+      <p data-i18n="r_next_p"></p>
+    </div></section>
+  </section>
+
+  <p class="sr-only" aria-live="polite" id="live"></p>
+</main>
+
+<footer class="foot"><span data-i18n="foot"></span> <a href="https://github.com/pithings/unkernel" target="_blank" rel="noopener">unkernel</a></footer>
+
+<script src="vendor/xterm/xterm.js"></script>
+<script src="vendor/xterm/addon-fit.js"></script>
+<script type="module">
+// ─── Constants ──────────────────────────────────
+const HOME = '/home/user';
+const DISTRO_URL = 'vendor/alpine.erofs';
+const SDK_URL = './vendor/unkernel/web.mjs';
+const GUEST_TOOLS = [['vendor/curl', '/usr/local/bin/curl'], ['vendor/jq', '/usr/local/bin/jq']];
+const SCREENS = ['welcome', 'active', 'results'];
+// Lab LLM gateway: the guest calls http://llm.lab/v1 with a workshop key; the page
+// checks it and forwards to api.openai.com with the visitor's own key (never seen by the guest).
+const LAB_HOST = 'llm.lab';
+const LAB_KEY = 'sk-lab-warsztat-2026';
+const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';   // called with the visitor's own key
+const SETTINGS_KEY = 'llmlab.ai';
+const KEY_PATTERN = /^sk-(?!ant-)/;
+const MODEL = 'gpt-6-luna';
+const LAB_MODELS = [MODEL];
+const LAB_REQUEST_LIMIT = 40;
+const LAB_MAX_BODY = 16384;
+const LOG_ROWS = 6;
+const GUEST_PROFILE = `export OPENAI_API_KEY=${LAB_KEY}\nexport OPENAI_BASE_URL=http://${LAB_HOST}/v1\n`;
+
+// Ready-made request files in the student's home folder (written once, in the UI language at boot).
+const DEFAULT_Q = { pl: 'Czym jest sztuczna inteligencja? Odpowiedz jednym zdaniem.', en: 'What is artificial intelligence? Answer in one sentence.' };
+const REQUEST_FILES = {
+  pl: {
+    'pytanie.json': { model: MODEL, messages: [{ role: 'user', content: DEFAULT_Q.pl }] },
+    'pirat.json': { model: MODEL, messages: [
+      { role: 'system', content: 'Jesteś piratem. Odpowiadasz krótko, po piracku.' },
+      { role: 'user', content: 'Czym jest sztuczna inteligencja?' }] },
+    'sentyment.json': { model: MODEL, response_format: { type: 'json_object' }, messages: [
+      { role: 'user', content: 'Oceń nastrój zdania: Ten warsztat jest super! Zwróć JSON z polami sentyment (pozytywny, neutralny lub negatywny) i pewnosc (od 0 do 1).' }] },
+    'strumien.json': { model: MODEL, stream: true, messages: [{ role: 'user', content: 'Napisz krótki wiersz o terminalu, 12 wersów.' }] },
+  },
+  en: {
+    'pytanie.json': { model: MODEL, messages: [{ role: 'user', content: DEFAULT_Q.en }] },
+    'pirat.json': { model: MODEL, messages: [
+      { role: 'system', content: 'You are a pirate. Answer briefly, like a pirate.' },
+      { role: 'user', content: 'What is artificial intelligence?' }] },
+    'sentyment.json': { model: MODEL, response_format: { type: 'json_object' }, messages: [
+      { role: 'user', content: 'Rate the mood of this sentence: This workshop is great! Return JSON with the fields sentiment (positive, neutral or negative) and confidence (0 to 1).' }] },
+    'strumien.json': { model: MODEL, stream: true, messages: [{ role: 'user', content: 'Write a short poem about the terminal, 12 lines.' }] },
+  },
+};
+
+// Commands (same in both languages unless an object).
+const OWN_PH = { pl: 'Tu wpisz swoje pytanie', en: 'Type your question here' };
+const shq = (q) => `'${String(q).replace(/'/g, `'\\''`)}'`;   // single-quote for the shell
+const CURL = 'curl -sS $OPENAI_BASE_URL/chat/completions \\\n  -H "Authorization: Bearer $OPENAI_API_KEY" \\\n  --json @';
+const H = HOME;
+const needJson = (f) => `[ -f "${f}" ] || { echo nofile; exit; }; [ -s "${f}" ] || { echo empty; exit; }; jq -e . "${f}" >/dev/null 2>&1 || { echo notjson; exit; }; ` +
+  `if jq -e '.error' "${f}" >/dev/null 2>&1; then echo "apierror|$(jq -r '.error.message' "${f}")"; exit; fi; `;
+const chat = (log, pred = () => true) => log.some((r) => r.path === '/v1/chat/completions' && r.status === 200 && pred(r));
+// Why the latest attempt failed, from the gateway log (null when nothing tells).
+function diagnose(log) {
+  const r = log[log.length - 1];
+  if (!r) return null;
+  if (r.status === 0) return 'pending';
+  if (r.status === 401 && r.key === 'missing') return r.method === 'GET' ? 'partial' : 'nokey';
+  if (r.status === 401) return 'wrongkey';
+  if (r.status === 405 || r.method === 'GET') return 'partial';
+  if (r.status === 400) return `badrequest400|${r.error ?? ''}`;
+  if (r.status === 404) return `notfound|${r.error ?? ''}`;
+  if (r.status === 503) return /bad_lab_key|rejected/.test(r.error ?? '') ? 'badlabkey' : 'nolabkey';
+  if (r.status === 429) return /this lab session/.test(r.error ?? '') ? 'limit' : `quota|${r.error ?? ''}`;
+  if (r.status >= 500) return `server|${r.error ?? ''}`;
+  return null;
+}
+const chatOr = (code, pred) => (log) => chat(log, pred) ? null : (diagnose(log) ?? code);
+
+// check: guest shell script printing OK or a reason code (optional);
+// host: check on the gateway log, returns null when fine or a reason code.
+const EXERCISES = [
+  { id: 'send', icon: 'send', tone: 'grape',
+    cmd: CURL + 'pytanie.json',
+    parts: ['curl', 'silent', 'url', 'auth', 'json', 'slash'],
+    host: chatOr('nosend') },
+  { id: 'save', icon: 'save', tone: 'blue',
+    cmd: CURL + 'pytanie.json \\\n  > odpowiedz.json',
+    parts: ['up', 'redirect'],
+    check: `${needJson(`${H}/odpowiedz.json`)}jq -e '.choices[0].message.content | length > 0' ${H}/odpowiedz.json >/dev/null && echo OK || echo nocontent` },
+  { id: 'text', icon: 'text-cursor-input', tone: 'yellow',
+    cmd: "jq -r '.choices[0].message.content' odpowiedz.json > tekst.txt\ncat tekst.txt",
+    parts: ['jq', 'path', 'raw', 'cat', 'and'],
+    check: `[ -f ${H}/odpowiedz.json ] || { echo needsave; exit; }; [ -s ${H}/tekst.txt ] || { echo nofile; exit; }; jq -r '.choices[0].message.content' ${H}/odpowiedz.json | cmp -s - ${H}/tekst.txt && echo OK || echo wrongtext` },
+  { id: 'tokens', icon: 'coins', tone: 'green',
+    cmd: "jq '.usage' odpowiedz.json\njq '.usage.total_tokens' odpowiedz.json > tokeny.txt",
+    parts: ['usage', 'ptok', 'ctok', 'ttok', 'and'],
+    check: `[ -f ${H}/odpowiedz.json ] || { echo needsave; exit; }; [ -f ${H}/tokeny.txt ] || { echo nofile; exit; }; n=$(tr -d ' \\t\\n' < ${H}/tokeny.txt); [ "$n" = "$(jq '.usage.total_tokens' ${H}/odpowiedz.json)" ] && echo OK || echo wrongnum` },
+  { id: 'own', icon: 'message-square', tone: 'grape',
+    cmd: (q) => `jq -n --arg pytanie ${shq(q)} \\\n  '{model: "${MODEL}", messages: [{role: "user", content: $pytanie}]}' \\\n  > moje.json\ncat moje.json\n${CURL}moje.json`,
+    parts: ['jqn', 'shape', 'redirect2', 'json2', 'and'],
+    check: `f=${H}/moje.json; [ -f "$f" ] || { echo nofile; exit; }; jq -e '.messages[0].content | length > 0' "$f" >/dev/null 2>&1 && echo OK || echo badrequest`,
+    host: chatOr('noown', (r) => r.user && ![DEFAULT_Q.pl, DEFAULT_Q.en, OWN_PH.pl, OWN_PH.en].includes(r.user)) },
+  { id: 'role', icon: 'drama', tone: 'blue',
+    cmd: `cat pirat.json\n${CURL}pirat.json \\\n  | jq -r '.choices[0].message.content'`,
+    parts: ['system', 'pipe', 'and'],
+    host: chatOr('nosystem', (r) => r.system) },
+  { id: 'error', icon: 'shield-alert', tone: 'red',
+    cmd: 'curl -sS -i $OPENAI_BASE_URL/chat/completions \\\n  --json @pytanie.json',
+    parts: ['nokey', 'i', 'c401', 'msg'],
+    host: (log) => log.some((r) => r.status === 401 && r.key === 'missing') ? null : 'no401' },
+  { id: 'json', icon: 'braces', tone: 'yellow',
+    cmd: `cat sentyment.json\n${CURL}sentyment.json \\\n  > wynik.json\njq -r '.choices[0].message.content' wynik.json | jq .`,
+    parts: ['rf', 'fromjq', 'and'],
+    check: `${needJson(`${H}/wynik.json`)}jq -e '.choices[0].message.content | fromjson' ${H}/wynik.json >/dev/null 2>&1 || { echo notjsoncontent; exit; }; jq -e '.choices[0].message.content | fromjson | (has("sentyment") or has("sentiment"))' ${H}/wynik.json >/dev/null && echo OK || echo nofield` },
+  { id: 'stream', icon: 'radio', tone: 'green',
+    cmd: 'curl -sSN $OPENAI_BASE_URL/chat/completions \\\n  -H "Authorization: Bearer $OPENAI_API_KEY" \\\n  --json @strumien.json \\\n  | tee kawalki.txt \\\n  | jq --unbuffered -Rrj \'select(startswith("data: {")) | .[6:] | fromjson | .choices[0].delta.content // empty\'; echo\ngrep -m 1 \'"content":"[^"]\' kawalki.txt',
+    parts: ['stream', 'n', 'tee', 'jqs', 'grep', 'data', 'done', 'and'],
+    check: `f=${H}/kawalki.txt; [ -f "$f" ] || { echo nofile; exit; }; [ "$(grep -c '^data:' "$f")" -ge 3 ] || { echo fewchunks; exit; }; grep -q '^data: \\[DONE\\]' "$f" && echo OK || echo nodone`,
+    host: chatOr('nostream', (r) => r.stream) },
+];
+
+// ─── Translations (T + t) ───────────────────────
+const T = {
+  pl: {
+    title: 'API modelu językowego',
+    w_title: 'Porozmawiaj z AI tak jak aplikacje',
+    w_lead: 'Aplikacje nie klikają w okno czatu. Wysyłają pytanie do modelu przez API i dostają odpowiedź jako dane. Zrobisz to samo w prawdziwym terminalu Linuksa, który działa w tej karcie. Nie musisz znać Linuksa: każde polecenie jest podane i wyjaśnione.',
+    w_how: 'Jak to działa',
+    t1_h: 'Prawdziwy terminal', t1_p: 'Linux uruchomiony w przeglądarce. Polecenia działają tak samo jak na serwerze.',
+    t2_h: 'Nic nie zepsujesz', t2_p: 'System działa tylko w tej karcie. Odśwież stronę, a dostaniesz go od nowa.',
+    t3_h: 'Twój klucz, Twoja przeglądarka', t3_p: 'Zapytania idą przez bramę w tej stronie. Terminal zna tylko klucz warsztatowy, a Twój klucz OpenAI zostaje w przeglądarce.',
+    key_h: 'Twój klucz OpenAI', key_label: 'Twój klucz OpenAI', key_get: 'Gdzie wziąć klucz?',
+    key_info: 'Ćwiczenia wysyłają prawdziwe zapytania do OpenAI, więc potrzebny jest Twój klucz API. Zostaje w tej przeglądarce i trafia tylko do api.openai.com. Jedno zapytanie kosztuje ułamek grosza na Twoim koncie OpenAI.',
+    key_none: 'Brak klucza: model nie odpowie, dopóki go nie wkleisz.', key_ok: 'Klucz zapisany w tej przeglądarce.',
+    key_bad: 'To nie wygląda na klucz OpenAI (powinien zaczynać się od sk-).',
+    r_nolabkey: 'Brama nie ma Twojego klucza OpenAI. Wklej go w polu „Twój klucz OpenAI” nad krokami i wyślij zapytanie jeszcze raz.',
+    r_badlabkey: 'OpenAI odrzuciło klucz wklejony na stronie. Sprawdź go w polu „Twój klucz OpenAI”.',
+    r_quota: 'OpenAI odrzuciło zapytanie: limit lub brak środków na koncie (kod 429). Opis:',
+    w_tips: 'Pierwszy raz w terminalu?',
+    tip_type: 'Kliknij w czarne okno terminala i wpisz polecenie.',
+    tip_enter: 'uruchamia polecenie.',
+    tip_up: 'przywołuje poprzednie polecenie, możesz je poprawić.',
+    tip_c: 'przerywa polecenie, które trwa za długo.',
+    tip_btn: 'Przycisk „Wpisz za mnie” wpisze polecenie za Ciebie. Zostaje tylko Enter.',
+    start: 'Zaczynamy', k_start: 'zaczyna',
+    vm_idle: 'czeka', vm_booting: 'uruchamianie…', vm_ready: 'terminal gotowy', vm_error: 'błąd', vm_unsupported: 'nieobsługiwana przeglądarka',
+    unsupported: 'Ta przeglądarka nie uruchomi terminala. Użyj aktualnego Chrome lub Edge.',
+    boot_failed: 'Nie udało się uruchomić systemu. Sprawdź, czy strona jest otwarta przez serwer (python3 serve.py).',
+    term_h: 'Terminal', term_booting: 'Uruchamiam terminal…',
+    term_tips: 'uruchom · ↑ poprzednie polecenie · Ctrl+C przerwij',
+    shell_restart: '[sesja zakończona, otwieram nową]',
+    concept: 'Po co to', cmd_label: 'Polecenie', type_for_me: 'Wpisz za mnie', parts: 'Co oznacza każda część polecenia',
+    check: 'Sprawdź', next: 'Dalej', finish: 'Zobacz wynik', back: 'Wróć do ćwiczeń',
+    k_check: 'sprawdza', k_nav: 'kroki (poza terminalem)',
+    of: 'z', exercise: 'Krok',
+    checking: 'Sprawdzam…', not_ready: 'Poczekaj, aż terminal się uruchomi.',
+    ok: 'Udało się! Możesz przejść dalej.',
+    r_nofile: 'Nie ma jeszcze tego pliku. Sprawdź, czy polecenie zostało uruchomione (Enter).',
+    r_empty: 'Plik jest pusty. Jeśli zapytanie jeszcze trwa, poczekaj chwilę. Jeśli w terminalu jest błąd, kliknij „Wpisz za mnie” i naciśnij Enter.',
+    r_notjson: 'W pliku nie ma poprawnego JSON. Może zapytanie jeszcze trwa? Poczekaj chwilę.',
+    r_apierror: 'API zwróciło błąd:',
+    r_nocontent: 'W odpowiedzi nie ma tekstu od modelu.',
+    r_needsave: 'Najpierw zrób krok „Zapisz odpowiedź” (plik odpowiedz.json).',
+    r_wrongtext: 'Tekst w pliku różni się od odpowiedzi w JSON. Użyj polecenia z podpowiedzi.',
+    r_wrongnum: 'Ta liczba się nie zgadza z polem total_tokens.',
+    r_nosend: 'Brama nie dostała jeszcze żadnego zapytania. Wpisz polecenie i naciśnij Enter.',
+    r_pending: 'Zapytanie jeszcze trwa. Poczekaj, aż w terminalu pojawi się znak zachęty, i sprawdź ponownie.',
+    r_partial: 'Brama dostała niepełne zapytanie: bez klucza i bez treści (kod 401). Polecenie zajmuje kilka linii – wpisz wszystkie albo użyj „Wpisz za mnie”.',
+    r_nokey: 'Brama dostała zapytanie bez klucza (kod 401). Sprawdź linię -H "Authorization: Bearer $OPENAI_API_KEY".',
+    r_wrongkey: 'Brama dostała zły klucz (kod 401). Użyj $OPENAI_API_KEY zamiast wpisywać klucz ręcznie.',
+    r_badrequest400: 'Brama odrzuciła zapytanie (kod 400). Sprawdź cudzysłowy i nawiasy. Opis z API:',
+    r_notfound: 'Brama nie zna tego adresu albo modelu (kod 404). Opis z API:',
+    r_limit: 'Wyczerpano limit zapytań w tej sesji (kod 429). Odśwież stronę, aby zacząć od nowa.',
+    r_server: 'Serwer modelu nie odpowiedział poprawnie. Spróbuj ponownie za chwilę. Opis:',
+    r_badrequest: 'Plik moje.json nie ma poprawnego pytania.',
+    r_noown: 'Brama nie widziała jeszcze Twojego pytania. Wpisz je w polu „Twoje pytanie”, kliknij „Wpisz za mnie” i naciśnij Enter.',
+    r_needq: 'Najpierw wpisz swoje pytanie w polu „Twoje pytanie”.',
+    own_label: 'Twoje pytanie', own_placeholder: 'np. Jak działa ChatGPT?',
+    r_nosystem: 'Brama nie widziała jeszcze udanego zapytania z rolą system (plik pirat.json).',
+    r_no401: 'Brama nie widziała zapytania bez klucza. Uruchom polecenie bez linii z Authorization.',
+    r_notjsoncontent: 'Model odpowiedział zwykłym tekstem, a nie JSON. Wyślij plik sentyment.json.',
+    r_nofield: 'JSON od modelu nie ma pola sentyment.',
+    r_nostream: 'Brama nie widziała jeszcze zapytania ze strumieniowaniem (plik strumien.json).',
+    r_fewchunks: 'W pliku kawalki.txt jest za mało kawałków. Czy wysłano plik strumien.json?',
+    r_nodone: 'Strumień nie doszedł do końca (brak data: [DONE]). Spróbuj jeszcze raz.',
+    r_unknown: 'Nie udało się sprawdzić. Spróbuj jeszcze raz.',
+    ex_send_t: 'Pierwsze pytanie', ex_send_g: 'Wyślij do modelu pytanie z pliku pytanie.json. Odpowiedź pojawi się w terminalu jako JSON.',
+    ex_send_c: 'API to adres, pod który program wysyła pytanie i dostaje odpowiedź. Odpowiedź przychodzi w JSON: to zapis danych dla programów – nazwa pola w cudzysłowie, dwukropek i wartość, np. "content": "Sztuczna inteligencja to…".',
+    ex_save_t: 'Zapisz odpowiedź', ex_save_g: 'Wyślij to samo pytanie, ale zapisz odpowiedź do pliku odpowiedz.json.',
+    ex_save_c: 'Program zwykle zapisuje odpowiedź, żeby z niej dalej korzystać. Na ekranie nic się wtedy nie pojawi i tak ma być.',
+    ex_text_t: 'Wyciągnij sam tekst', ex_text_g: 'Z pliku odpowiedz.json wyciągnij tylko tekst odpowiedzi i zapisz go do tekst.txt.',
+    ex_text_c: 'Odpowiedź API to JSON: tekst modelu i dane techniczne. Aplikacja bierze z niego tylko to, czego potrzebuje.',
+    ex_tokens_t: 'Ile to kosztowało', ex_tokens_g: 'Zobacz, ile tokenów zużyło pytanie, i zapisz łączną liczbę do tokeny.txt.',
+    ex_tokens_c: 'Token to kawałek słowa. Za API płaci się za tokeny, więc dłuższe pytania i odpowiedzi kosztują więcej.',
+    ex_own_t: 'Twoje pytanie', ex_own_g: 'Wpisz własne pytanie w polu poniżej i kliknij „Wpisz za mnie”. Polecenie zbuduje z niego plik moje.json i wyśle go do modelu po jednym Enterze.',
+    ex_own_c: 'Każde zapytanie do czatu ma ten sam kształt: nazwa modelu i lista wiadomości. Zmieniasz tylko treść.',
+    ex_role_t: 'Nadaj modelowi rolę', ex_role_g: 'Zajrzyj do pirat.json: pierwsza wiadomość ma rolę system. Wyślij ten plik i zobacz, jak zmienia się odpowiedź.',
+    ex_role_c: 'Wiadomość system ustawia zachowanie modelu: ton, język, zasady. Tak firmy budują własne chatboty.',
+    ex_error_t: 'Gdy coś pójdzie nie tak', ex_error_g: 'Wyślij pytanie bez klucza API i zobacz, jak serwer zgłasza błąd.',
+    ex_error_c: 'API odpowiada kodem: 200 to sukces, 401 brak klucza, 429 za dużo zapytań. Opis błędu jest w polu error.message.',
+    ex_json_t: 'Dane zamiast zdań', ex_json_g: 'Wyślij sentyment.json. Model odpowie w JSON z polami, które program może od razu odczytać.',
+    ex_json_c: 'Aplikacje potrzebują danych, nie zdań. Odpowiedź w JSON łatwo zapisać w bazie albo pokazać na ekranie.',
+    ex_stream_t: 'Odpowiedź na żywo', ex_stream_g: 'Wyślij strumien.json i obserwuj, jak tekst pojawia się kawałek po kawałku. Pierwsze słowa mogą pojawić się dopiero po kilku sekundach, bo model najpierw „myśli”. Na koniec zobaczysz jeden surowy kawałek.',
+    ex_stream_c: 'Tak działa „pisanie” w oknie czatu: tekst przychodzi małymi porcjami, zanim model skończy.',
+    p_curl: ['curl', 'program, który wysyła zapytania przez internet'],
+    p_silent: ['-sS', 'nie pokazuj paska postępu, ale pokaż błędy'],
+    p_url: ['$OPENAI_BASE_URL/chat/completions', 'adres API czatu (zobacz go: echo $OPENAI_BASE_URL)'],
+    p_auth: ['-H "Authorization: Bearer $OPENAI_API_KEY"', 'nagłówek z kluczem API, który mówi serwerowi, kim jesteś'],
+    p_json: ['--json @pytanie.json', 'wyślij zawartość pliku jako JSON (zobacz go: cat pytanie.json)'],
+    p_slash: ['\\ na końcu linii', 'polecenie ciągnie się w następnej linii'],
+    p_up: ['↑', 'strzałka w górę przywołuje poprzednie polecenie, dopisz tylko końcówkę'],
+    p_redirect: ['> odpowiedz.json', 'zamiast na ekran, zapisz wynik do pliku'],
+    p_jq: ['jq', 'program do czytania JSON'],
+    p_path: ['.choices[0].message.content', 'ścieżka w JSON: pierwsza odpowiedź → wiadomość → treść'],
+    p_raw: ['-r', 'wypisz sam tekst, bez cudzysłowów'],
+    p_cat: ['cat tekst.txt', 'pokaż zawartość pliku'],
+    p_usage: ['.usage', 'licznik tokenów w odpowiedzi'],
+    p_ptok: ['prompt_tokens', 'tokeny Twojego pytania'],
+    p_ctok: ['completion_tokens', 'tokeny odpowiedzi, razem z „myśleniem” modelu (reasoning_tokens)'],
+    p_ttok: ['total_tokens', 'suma, za którą się płaci'],
+    p_jqn: ["jq -n --arg pytanie '…'", 'zbuduj nowy JSON i wstaw do niego Twoje pytanie (apostrofy chronią znaki takie jak ! czy $)'],
+    p_and: ['&& \\', 'gdy polecenie się uda, uruchom następne; Enter naciskasz raz, na końcu'],
+    p_shape: ['{model: …, messages: […]}', 'wzór zapytania: model i lista wiadomości'],
+    p_redirect2: ['> moje.json', 'zapisz gotowe zapytanie do pliku'],
+    p_json2: ['--json @moje.json', 'wyślij Twój plik do modelu'],
+    p_system: ['"role": "system"', 'instrukcja dla modelu, której użytkownik czatu nie widzi'],
+    p_pipe: ["| jq -r '.choices[0].message.content'", 'znak | przekazuje odpowiedź do jq, który pokaże sam tekst'],
+    p_nokey: ['brak -H "Authorization…"', 'serwer nie wie, kim jesteś'],
+    p_i: ['-i', 'pokaż też nagłówki odpowiedzi, w tym kod HTTP'],
+    p_c401: ['HTTP/1.1 401 Unauthorized', 'kod 401 – brak dostępu (nieupoważniony)'],
+    p_msg: ['error.message', 'opis błędu dla człowieka'],
+    p_rf: ['"response_format": {"type": "json_object"}', 'w pliku: model musi odpowiedzieć poprawnym JSON'],
+    p_fromjq: ['| jq .', 'sprawdź i ładnie wypisz JSON od modelu'],
+    p_stream: ['"stream": true', 'w pliku: wysyłaj odpowiedź kawałkami'],
+    p_n: ['-N', 'pokazuj kawałki od razu, bez czekania na koniec'],
+    p_tee: ['| tee kawalki.txt', 'zapisz surowe kawałki do pliku i przekaż je dalej'],
+    p_jqs: ['jq --unbuffered -Rrj …', 'z każdego kawałka wypisz tylko nowy fragment tekstu (delta.content), od razu'],
+    p_grep: ['grep -m 1 … kawalki.txt', 'pokaż jeden surowy kawałek z pliku'],
+    p_data: ['data: {…}', 'jeden kawałek odpowiedzi, tekst jest w polu delta.content'],
+    p_done: ['data: [DONE]', 'koniec odpowiedzi'],
+    gw_h: 'Co widzi brama', gw_lead: 'Każde zapytanie z terminala. Klucz w terminalu to klucz warsztatowy; brama w tej stronie podmienia go na Twój klucz OpenAI, którego terminal nigdy nie widzi.',
+    gw_empty: 'Jeszcze nie było zapytań.', gw_time: 'Czas', gw_req: 'Zapytanie', gw_model: 'Model', gw_key: 'Klucz', gw_status: 'Status', gw_tokens: 'Tokeny (pytanie / odpowiedź)',
+    gw_key_ok: 'warsztatowy', gw_key_missing: 'brak', gw_key_wrong: 'zły', gw_used: 'Wykorzystano', gw_limit: 'zapytań',
+    r_title: 'Twój wynik',
+    r_lead: 'Wysyłasz już zapytania do modelu językowego tak, jak robią to aplikacje: przez API, z kluczem, z odpowiedzią w JSON.',
+    r_done: 'kroków zaliczonych', r_list: 'Kroki', done: 'zaliczone', todo: 'do zrobienia',
+    r_next: 'Co dalej',
+    r_next_p: 'Poćwicz dalej: zadaj kilka własnych pytań w kroku „Twoje pytanie” i porównaj w bramie, ile tokenów zużywają. Terminal zostaje w tej karcie, dopóki jej nie odświeżysz.',
+    foot: 'Pilot edulab. Terminal uruchamia',
+    steps_label: 'Kroki',
+  },
+  en: {
+    title: 'Language model API',
+    w_title: 'Talk to AI the way apps do',
+    w_lead: 'Apps don\'t click in a chat window. They send a question to the model through an API and get the answer back as data. You will do the same in a real Linux terminal running in this tab. No Linux knowledge needed: every command is given and explained.',
+    w_how: 'How it works',
+    t1_h: 'A real terminal', t1_p: 'Linux running in the browser. Commands work exactly as on a server.',
+    t2_h: 'You can\'t break anything', t2_p: 'The system lives only in this tab. Reload the page and you get a fresh one.',
+    t3_h: 'Your key, your browser', t3_p: 'Requests go through a gateway in this page. The terminal only knows a workshop key; your OpenAI key stays in the browser.',
+    key_h: 'Your OpenAI key', key_label: 'Your OpenAI key', key_get: 'Where do I get a key?',
+    key_info: 'The exercises send real requests to OpenAI, so you need your own API key. It stays in this browser and goes only to api.openai.com. One request costs a fraction of a cent on your OpenAI account.',
+    key_none: 'No key: the model won\'t answer until you paste one.', key_ok: 'Key saved in this browser.',
+    key_bad: 'This doesn\'t look like an OpenAI key (it should start with sk-).',
+    r_nolabkey: 'The gateway has no OpenAI key of yours. Paste it in the "Your OpenAI key" field above the steps and send the request again.',
+    r_badlabkey: 'OpenAI rejected the key pasted on the page. Check it in the "Your OpenAI key" field.',
+    r_quota: 'OpenAI rejected the request: rate limit or no credit on the account (code 429). Details:',
+    w_tips: 'First time in a terminal?',
+    tip_type: 'Click the black terminal window and type a command.',
+    tip_enter: 'runs the command.',
+    tip_up: 'brings back the previous command so you can edit it.',
+    tip_c: 'stops a command that takes too long.',
+    tip_btn: 'The "Type it for me" button types the command for you. You only press Enter.',
+    start: 'Let\'s start', k_start: 'starts',
+    vm_idle: 'waiting', vm_booting: 'starting…', vm_ready: 'terminal ready', vm_error: 'error', vm_unsupported: 'browser not supported',
+    unsupported: 'This browser can\'t run the terminal. Use a current Chrome or Edge.',
+    boot_failed: 'The system failed to start. Check that the page is opened through the server (python3 serve.py).',
+    term_h: 'Terminal', term_booting: 'Starting the terminal…',
+    term_tips: 'run · ↑ previous command · Ctrl+C stop',
+    shell_restart: '[session ended, opening a new one]',
+    concept: 'Why it matters', cmd_label: 'Command', type_for_me: 'Type it for me', parts: 'What each part of the command means',
+    check: 'Check', next: 'Next', finish: 'See result', back: 'Back to the steps',
+    k_check: 'checks', k_nav: 'steps (outside the terminal)',
+    of: 'of', exercise: 'Step',
+    checking: 'Checking…', not_ready: 'Wait until the terminal has started.',
+    ok: 'Done! You can move on.',
+    r_nofile: 'That file doesn\'t exist yet. Did the command run (Enter)?',
+    r_empty: 'The file is empty. If the request is still running, wait a moment. If the terminal shows an error, click "Type it for me" and press Enter.',
+    r_notjson: 'The file holds no valid JSON. Maybe the request is still running? Wait a moment.',
+    r_apierror: 'The API returned an error:',
+    r_nocontent: 'The reply has no text from the model.',
+    r_needsave: 'Do the "Save the answer" step first (file odpowiedz.json).',
+    r_wrongtext: 'The text in the file differs from the answer in the JSON. Use the command from the step.',
+    r_wrongnum: 'That number doesn\'t match the total_tokens field.',
+    r_nosend: 'The gateway hasn\'t received any request yet. Type the command and press Enter.',
+    r_pending: 'The request is still running. Wait until the prompt shows in the terminal, then check again.',
+    r_partial: 'The gateway got an incomplete request: no key and no content (code 401). The command spans several lines – type all of them or use "Type it for me".',
+    r_nokey: 'The gateway got a request without a key (code 401). Check the line -H "Authorization: Bearer $OPENAI_API_KEY".',
+    r_wrongkey: 'The gateway got a wrong key (code 401). Use $OPENAI_API_KEY instead of typing a key.',
+    r_badrequest400: 'The gateway rejected the request (code 400). Check quotes and brackets. API message:',
+    r_notfound: 'The gateway doesn\'t know this address or model (code 404). API message:',
+    r_limit: 'This session\'s request limit is used up (code 429). Reload the page to start over.',
+    r_server: 'The model server didn\'t answer properly. Try again in a moment. Details:',
+    r_badrequest: 'moje.json doesn\'t hold a valid question.',
+    r_noown: 'The gateway hasn\'t seen your question yet. Type it in the "Your question" field, click "Type it for me" and press Enter.',
+    r_needq: 'First type your question in the "Your question" field.',
+    own_label: 'Your question', own_placeholder: 'e.g. How does ChatGPT work?',
+    r_nosystem: 'The gateway hasn\'t seen a successful request with a system role yet (file pirat.json).',
+    r_no401: 'The gateway hasn\'t seen a request without a key. Run the command without the Authorization line.',
+    r_notjsoncontent: 'The model replied with plain text, not JSON. Send the file sentyment.json.',
+    r_nofield: 'The model\'s JSON has no sentiment field.',
+    r_nostream: 'The gateway hasn\'t seen a streaming request yet (file strumien.json).',
+    r_fewchunks: 'kawalki.txt has too few pieces. Did you send strumien.json?',
+    r_nodone: 'The stream didn\'t finish (no data: [DONE]). Try again.',
+    r_unknown: 'The check failed to run. Try again.',
+    ex_send_t: 'First question', ex_send_g: 'Send the question from pytanie.json to the model. The answer appears in the terminal as JSON.',
+    ex_send_c: 'An API is an address where a program sends a question and gets an answer. The answer comes back in JSON: a way of writing data for programs – a field name in quotes, a colon and a value, e.g. "content": "Artificial intelligence is…".',
+    ex_save_t: 'Save the answer', ex_save_g: 'Send the same question, but save the answer to the file odpowiedz.json.',
+    ex_save_c: 'A program usually saves the answer to use it later. Nothing shows on screen then, and that is expected.',
+    ex_text_t: 'Extract just the text', ex_text_g: 'From odpowiedz.json take only the answer text and save it to tekst.txt.',
+    ex_text_c: 'An API reply is JSON: the model\'s text plus technical data. An app takes only what it needs.',
+    ex_tokens_t: 'What did it cost', ex_tokens_g: 'See how many tokens the question used and save the total to tokeny.txt.',
+    ex_tokens_c: 'A token is a piece of a word. API use is paid per token, so longer questions and answers cost more.',
+    ex_own_t: 'Your question', ex_own_g: 'Type your own question in the field below and click "Type it for me". The command builds moje.json from it and sends it to the model after one Enter.',
+    ex_own_c: 'Every chat request has the same shape: the model name and a list of messages. You only change the content.',
+    ex_role_t: 'Give the model a role', ex_role_g: 'Look inside pirat.json: the first message has the system role. Send the file and see how the answer changes.',
+    ex_role_c: 'The system message sets the model\'s behaviour: tone, language, rules. This is how companies build their own chatbots.',
+    ex_error_t: 'When something goes wrong', ex_error_g: 'Send the question without the API key and see how the server reports the error.',
+    ex_error_c: 'The API answers with a code: 200 is success, 401 a missing key, 429 too many requests. The details are in error.message.',
+    ex_json_t: 'Data, not sentences', ex_json_g: 'Send sentyment.json. The model answers in JSON with fields a program can read right away.',
+    ex_json_c: 'Apps need data, not sentences. A JSON answer is easy to store in a database or show on screen.',
+    ex_stream_t: 'Live answer', ex_stream_g: 'Send strumien.json and watch the text appear piece by piece. The first words may take a few seconds, because the model "thinks" first. At the end you see one raw piece.',
+    ex_stream_c: 'This is how a chat window "types": the text arrives in small pieces before the model has finished.',
+    p_curl: ['curl', 'a program that sends requests over the internet'],
+    p_silent: ['-sS', 'hide the progress bar, but show errors'],
+    p_url: ['$OPENAI_BASE_URL/chat/completions', 'the chat API address (see it: echo $OPENAI_BASE_URL)'],
+    p_auth: ['-H "Authorization: Bearer $OPENAI_API_KEY"', 'a header with the API key that tells the server who you are'],
+    p_json: ['--json @pytanie.json', 'send the file\'s content as JSON (see it: cat pytanie.json)'],
+    p_slash: ['\\ at the end of a line', 'the command continues on the next line'],
+    p_up: ['↑', 'the up arrow brings back the previous command; add only the ending'],
+    p_redirect: ['> odpowiedz.json', 'save the output to a file instead of the screen'],
+    p_jq: ['jq', 'a program that reads JSON'],
+    p_path: ['.choices[0].message.content', 'path in the JSON: first answer → message → content'],
+    p_raw: ['-r', 'print plain text, without quotes'],
+    p_cat: ['cat tekst.txt', 'show the file'],
+    p_usage: ['.usage', 'the token counter in the reply'],
+    p_ptok: ['prompt_tokens', 'tokens of your question'],
+    p_ctok: ['completion_tokens', 'tokens of the answer, including the model\'s "thinking" (reasoning_tokens)'],
+    p_ttok: ['total_tokens', 'the total you pay for'],
+    p_jqn: ["jq -n --arg pytanie '…'", 'build a new JSON and put your question in it (the apostrophes protect characters like ! or $)'],
+    p_and: ['&& \\', 'if the command succeeds, run the next one; you press Enter once, at the end'],
+    p_shape: ['{model: …, messages: […]}', 'the request template: model and a list of messages'],
+    p_redirect2: ['> moje.json', 'save the finished request to a file'],
+    p_json2: ['--json @moje.json', 'send your file to the model'],
+    p_system: ['"role": "system"', 'an instruction for the model that chat users don\'t see'],
+    p_pipe: ["| jq -r '.choices[0].message.content'", 'the | sign passes the reply to jq, which shows just the text'],
+    p_nokey: ['no -H "Authorization…"', 'the server doesn\'t know who you are'],
+    p_i: ['-i', 'also show the reply headers, including the HTTP code'],
+    p_c401: ['HTTP/1.1 401 Unauthorized', 'code 401 – no access'],
+    p_msg: ['error.message', 'the error description for people'],
+    p_rf: ['"response_format": {"type": "json_object"}', 'in the file: the model must reply with valid JSON'],
+    p_fromjq: ['| jq .', 'check and pretty-print the model\'s JSON'],
+    p_stream: ['"stream": true', 'in the file: send the answer in pieces'],
+    p_n: ['-N', 'show the pieces at once, without waiting for the end'],
+    p_tee: ['| tee kawalki.txt', 'save the raw pieces to a file and pass them on'],
+    p_jqs: ['jq --unbuffered -Rrj …', 'from each piece print only the new bit of text (delta.content), right away'],
+    p_grep: ['grep -m 1 … kawalki.txt', 'show one raw piece from the file'],
+    p_data: ['data: {…}', 'one piece of the answer; the text is in delta.content'],
+    p_done: ['data: [DONE]', 'end of the answer'],
+    gw_h: 'What the gateway sees', gw_lead: 'Every request from the terminal. The key in the terminal is a workshop key; the gateway in this page swaps it for your OpenAI key, which the terminal never sees.',
+    gw_empty: 'No requests yet.', gw_time: 'Time', gw_req: 'Request', gw_model: 'Model', gw_key: 'Key', gw_status: 'Status', gw_tokens: 'Tokens (question / answer)',
+    gw_key_ok: 'workshop', gw_key_missing: 'missing', gw_key_wrong: 'wrong', gw_used: 'Used', gw_limit: 'requests',
+    r_title: 'Your result',
+    r_lead: 'You now send requests to a language model the way apps do: through the API, with a key, with a JSON answer.',
+    r_done: 'steps passed', r_list: 'Steps', done: 'passed', todo: 'to do',
+    r_next: 'What next',
+    r_next_p: 'Keep practising: ask a few of your own questions in the "Your question" step and compare in the gateway how many tokens they use. The terminal stays in this tab until you reload it.',
+    foot: 'edulab pilot. The terminal runs on',
+    steps_label: 'Steps',
+  },
+};
+let lang = localStorage.getItem('lang') ?? 'pl';
+if (!T[lang]) lang = 'pl';
+function t(key) { return T[lang][key] ?? T.pl[key] ?? key; }
+// ─── AI settings (visitor's own key, model-picker contract, no-free) ───
+function loadSettings() {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') ?? {}; } catch { raw = {}; }
+  const key = typeof raw?.keys?.openai === 'string' ? raw.keys.openai : '';
+  return { provider: 'openai', model: MODEL, keys: { openai: key } };
+}
+function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+const settings = loadSettings();
+function keyState() {
+  const k = settings.keys.openai.trim();
+  return !k ? 'none' : KEY_PATTERN.test(k) ? 'ok' : 'bad';
+}
+function redact(text) { return String(text).replace(/sk-[A-Za-z0-9_\-*.]{4,}/g, 'sk-…'); }
+function exText(ex, part) { return t(`ex_${ex.id}_${part}`); }
+function exCmd(ex) {
+  if (typeof ex.cmd === 'function') return ex.cmd(state.ownQ.trim() || OWN_PH[lang]);
+  return typeof ex.cmd === 'string' ? ex.cmd : ex.cmd[lang];
+}
+// Several commands become one: each line continues the next (\ or && \), so nothing
+// runs until the single Enter at the end, and "Type it for me" never runs a line early.
+function asTyped(cmd) {
+  const lines = cmd.split('\n');
+  return lines.map((l, i) => (i === lines.length - 1 || /\\$/.test(l) ? l : `${l} && \\`)).join('\n');
+}
+
+// ─── State ──────────────────────────────────────
+const state = {
+  screen: 'welcome',
+  step: 0,                                   // index into EXERCISES
+  done: EXERCISES.map(() => false),
+  verdict: { state: 'idle', key: '', detail: '' },
+  vm: 'idle',                                // idle | booting | ready | error | unsupported
+  checking: false,
+  gateway: [],                               // request log of the lab LLM gateway
+  ownQ: '',                                  // step 5: the student's own question
+};
+let vm = null, shell = null, term = null, fit = null;
+
+// ─── DOM refs ───────────────────────────────────
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const el = {
+  progress: $('#progress'), live: $('#live'), steps: $('#steps'),
+  taskBadge: $('#task-badge'), taskTitle: $('#task-title'), taskCount: $('#task-count'),
+  taskGoal: $('#task-goal'), taskConcept: $('#task-concept'), parts: $('#parts'), partsList: $('#parts-list'), hintCmd: $('#hint-cmd'),
+  verdict: $('#verdict'), btnCheck: $('#btn-check'), btnNext: $('#btn-next'), btnStart: $('#btn-start'),
+  btnType: $('#btn-type'), ownField: $('#own-field'), ownQ: $('#own-q'), btnBack: $('#btn-back'), kMax: $('#k-max'),
+  vmChip: $('#vm-chip'), vmChipW: $('#vm-chip-w'), supportErr: $('#support-err'),
+  termBox: $('#term'), termBoot: $('#term-boot'),
+  gw: $('#gateway'), gwBody: $('#gw-body'), gwUsed: $('#gw-used'),
+  resScore: $('#res-score'), resList: $('#res-list'),
+};
+
+// ─── Helpers ────────────────────────────────────
+function icons(root = document) { if (window.lucide) window.lucide.createIcons({ root }); }
+function ic(name) { return `<i data-lucide="${name}" class="ic" aria-hidden="true"></i>`; }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function doneCount() { return state.done.filter(Boolean).length; }
+function announce(msg) { el.live.textContent = ''; requestAnimationFrame(() => { el.live.textContent = msg; }); }
+function termFocused() { return !!document.activeElement?.closest('.xterm'); }
+function fitTerm() {
+  if (!term || !fit || state.screen !== 'active') return;
+  try { fit.fit(); } catch { return; }
+  if (shell) shell.resize(term.cols, term.rows);
+}
+function go(screen) {
+  if (!SCREENS.includes(screen)) return;
+  state.screen = screen;
+  render();
+  const node = document.getElementById('scr-' + screen);   // animate route changes only, never the first view
+  node.classList.remove('enter'); void node.offsetWidth; node.classList.add('enter');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (screen === 'active') { requestAnimationFrame(() => { fitTerm(); term?.focus({ preventScroll: true }); }); }
+}
+const SMOOTH = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+function showTask() {
+  const card = $('#task-card');
+  if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start', behavior: SMOOTH() });
+}
+// Cancel a half-typed line or a running command (Ctrl+C) and clear the screen.
+async function freshPrompt() {
+  if (!shell) return;
+  shell.write('\x03');
+  await new Promise((r) => setTimeout(r, 150));
+  term.clear();
+}
+function setStep(i) {
+  if (!Number.isInteger(i) || i < 0 || i >= EXERCISES.length) return;
+  const changed = state.step !== i;
+  if (changed) { state.step = i; state.verdict = { state: 'idle', key: '', detail: '' }; el.parts.open = false; }
+  render();
+  if (changed && state.screen === 'active') { showTask(); freshPrompt(); }
+}
+function nextStep() {
+  if (state.step < EXERCISES.length - 1) setStep(state.step + 1);
+  else go('results');
+}
+function prevStep() { if (state.step > 0) setStep(state.step - 1); }
+
+// ─── Lab LLM gateway (host side) ────────────────
+function apiError(status, message, type, code = null) {
+  return new Response(JSON.stringify({ error: { message, type, param: null, code } }) + '\n',
+    { status, headers: { 'Content-Type': 'application/json' } });
+}
+async function gateway(req) {
+  const url = new URL(req.url);
+  const entry = { time: new Date(), method: req.method, path: url.pathname, model: '', key: 'missing',
+    status: 0, tokens: null, ptok: null, ctok: null, error: '', system: false, json: false, stream: false, user: '' };
+  state.gateway.push(entry);
+  const done = (res) => { entry.status = res.status; if (res.status >= 400) res.clone().json().then((j) => { entry.error = String(j?.error?.message ?? '').slice(0, 160); }).catch(() => {}); renderGateway(); app.dataset.requests = String(state.gateway.length); return res; };
+  const auth = req.headers.get('authorization') ?? '';
+  entry.key = !auth ? 'missing' : auth === `Bearer ${LAB_KEY}` ? 'ok' : 'wrong';
+  renderGateway();
+
+  if (entry.key === 'missing') return done(apiError(401, 'You didn\'t provide an API key. Send it in the header: Authorization: Bearer YOUR_KEY', 'invalid_request_error', 'missing_api_key'));
+  if (entry.key === 'wrong') return done(apiError(401, 'Incorrect API key provided. Use $OPENAI_API_KEY.', 'invalid_request_error', 'invalid_api_key'));
+  if (state.gateway.length > LAB_REQUEST_LIMIT) return done(apiError(429, `Rate limit reached: this lab session allows ${LAB_REQUEST_LIMIT} requests. Reload the page for a new session.`, 'requests', 'rate_limit_exceeded'));
+
+  if (url.pathname === '/v1/models') {
+    if (req.method !== 'GET') return done(apiError(405, 'Use GET for /v1/models.', 'invalid_request_error'));
+    return done(Response.json({ object: 'list', data: LAB_MODELS.map((id) => ({ id, object: 'model', owned_by: 'openai' })) }));
+  }
+  if (url.pathname !== '/v1/chat/completions') return done(apiError(404, `Unknown URL: ${req.method} ${url.pathname}. Try /v1/chat/completions or /v1/models.`, 'invalid_request_error', 'unknown_url'));
+  if (req.method !== 'POST') return done(apiError(405, 'Use POST for /v1/chat/completions.', 'invalid_request_error'));
+
+  const raw = await req.text();
+  if (raw.length > LAB_MAX_BODY) return done(apiError(400, `Request body too large for the lab (max ${LAB_MAX_BODY} bytes).`, 'invalid_request_error'));
+  let body;
+  try { body = JSON.parse(raw); } catch { return done(apiError(400, 'We could not parse the JSON body of your request. Check quotes and commas.', 'invalid_request_error')); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return done(apiError(400, 'The request body must be a JSON object.', 'invalid_request_error'));
+  entry.model = String(body.model ?? '');
+  const msgs = Array.isArray(body.messages) ? body.messages : [];
+  entry.system = msgs.some((m) => m?.role === 'system');
+  entry.user = String([...msgs].reverse().find((m) => m?.role === 'user')?.content ?? '').trim();
+  entry.json = body.response_format?.type === 'json_object' || body.response_format?.type === 'json_schema';
+  entry.stream = body.stream === true;
+  if (!body.model) return done(apiError(400, 'You must provide a model parameter.', 'invalid_request_error'));
+  if (!LAB_MODELS.includes(body.model)) return done(apiError(404, `The model \`${body.model}\` does not exist or you do not have access to it. Lab models: ${LAB_MODELS.join(', ')}.`, 'invalid_request_error', 'model_not_found'));
+  if (msgs.length === 0) return done(apiError(400, '\'messages\' must be a non-empty array.', 'invalid_request_error'));
+
+  const userKey = settings.keys.openai.trim();
+  if (!userKey) return done(apiError(503, 'The lab gateway has no OpenAI key. Paste your own key on the page (field "Your OpenAI key").', 'lab_error', 'no_lab_key'));
+  let up;
+  try {
+    up = await fetch(OPENAI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userKey}` }, body: JSON.stringify(body) });
+  } catch (e) {
+    return done(apiError(502, `The lab gateway could not reach OpenAI: ${redact(e.message)}`, 'api_error'));
+  }
+  if (up.status === 401) return done(apiError(503, 'OpenAI rejected the key pasted on the page. Check it in the field "Your OpenAI key".', 'lab_error', 'bad_lab_key'));
+  if (entry.stream && up.ok && up.body) {
+    return done(new Response(up.body, { status: up.status, headers: { 'Content-Type': 'text/event-stream' } }));
+  }
+  const text = redact(await up.text());
+  try {
+    const u = JSON.parse(text)?.usage;
+    if (u) { entry.tokens = u.total_tokens ?? null; entry.ptok = u.prompt_tokens ?? null; entry.ctok = u.completion_tokens ?? null; }
+  } catch { /* not JSON */ }
+  return done(new Response(text, { status: up.status, headers: { 'Content-Type': 'application/json' } }));
+}
+
+// A minimal network backend for the guest: answers HTTP/1.1 on port 80 for named
+// hosts (unkernel's fetchRoutes serves GET/HEAD only, the chat API needs POST).
+const LATIN1 = new TextDecoder('latin1');
+const REASONS = { 200: 'OK', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 405: 'Method Not Allowed',
+  411: 'Length Required', 413: 'Payload Too Large', 429: 'Too Many Requests', 431: 'Request Header Fields Too Large',
+  500: 'Internal Server Error', 502: 'Bad Gateway', 503: 'Service Unavailable' };
+const ENC = new TextEncoder();
+function labNet(handlers) {
+  const hosts = new Map(), ips = new Map();
+  Object.keys(handlers).forEach((name, i) => { const ip = `198.18.0.${10 + i}`; hosts.set(name, ip); ips.set(ip, name); });
+  const stub = { write() {}, end() {}, destroy() {}, pause() {}, resume() {}, buffered: 0 };
+  const refuse = (ev) => { queueMicrotask(() => ev.onClose(Object.assign(new Error('connection refused'), { code: 'ECONNREFUSED' }))); return stub; };
+  return {
+    lookup(name) {
+      const ip = hosts.get(String(name).toLowerCase().replace(/\.$/, ''));
+      return ip ? Promise.resolve([ip]) : Promise.reject(Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' }));
+    },
+    connect(addr, ev) {
+      const name = ips.get(addr.host) ?? (hosts.has(addr.host) ? addr.host : null);
+      if (!name || addr.port !== 80) return refuse(ev);
+      return httpConn(name, handlers[name], ev);
+    },
+    close() {},
+  };
+}
+function httpConn(host, handler, ev) {
+  let buf = new Uint8Array(0), started = false, dead = false, paused = false, wake = null, sentContinue = false;
+  const emit = (b) => { if (!dead) ev.onData(typeof b === 'string' ? ENC.encode(b) : b); };
+  const finish = () => { if (dead) return; dead = true; ev.onEnd(); ev.onClose(null); };
+  const reply = (status, text, body) => {
+    const b = ENC.encode(body);
+    emit(`HTTP/1.1 ${status} ${text}\r\nContent-Type: application/json\r\nContent-Length: ${b.length}\r\nConnection: close\r\n\r\n`);
+    emit(b); finish();
+  };
+  queueMicrotask(() => { if (!dead) ev.onConnect(); });
+
+  function tryParse() {
+    if (started) return;
+    let end = -1;
+    for (let i = 0; i + 3 < buf.length; i++) {
+      if (buf[i] === 13 && buf[i + 1] === 10 && buf[i + 2] === 13 && buf[i + 3] === 10) { end = i; break; }
+    }
+    if (end < 0) { if (buf.length > 32768) { started = true; reply(431, 'Request Header Fields Too Large', '{}'); } return; }
+    const lines = LATIN1.decode(buf.subarray(0, end)).split('\r\n');
+    const [method = '', target = '/'] = lines[0].split(' ');
+    const headers = [];
+    for (const l of lines.slice(1)) { const i = l.indexOf(':'); if (i > 0) headers.push([l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()]); }
+    const get = (n) => headers.find(([k]) => k === n)?.[1];
+    if (get('transfer-encoding')) { started = true; reply(411, 'Length Required', '{"error":{"message":"Send the body with Content-Length."}}'); return; }
+    const len = Number(get('content-length') ?? 0);
+    if (len > LAB_MAX_BODY * 2) { started = true; reply(413, 'Payload Too Large', '{"error":{"message":"Body too large."}}'); return; }
+    if (buf.length < end + 4 + len) {
+      if (!sentContinue && /100-continue/i.test(get('expect') ?? '')) { sentContinue = true; emit('HTTP/1.1 100 Continue\r\n\r\n'); }
+      return;
+    }
+    started = true;
+    const body = buf.slice(end + 4, end + 4 + len);
+    const path = /^https?:\/\//i.test(target) ? target.replace(/^https?:\/\/[^/]*/i, '') || '/' : target;
+    const h = new Headers();
+    for (const [k, v] of headers) { try { h.append(k, v); } catch { /* forbidden header */ } }
+    const init = { method, headers: h };
+    if (method !== 'GET' && method !== 'HEAD') init.body = body;
+    respond(new Request(`http://${host}${path}`, init));
+  }
+
+  async function respond(req) {
+    let res;
+    try { res = await handler(req); }
+    catch (e) { console.error(e); reply(502, 'Bad Gateway', JSON.stringify({ error: { message: String(e?.message ?? e) } })); return; }
+    if (dead) { res.body?.cancel().catch(() => {}); return; }
+    // close-delimited body: no Content-Length needed, works for streams too
+    emit(`HTTP/1.1 ${res.status} ${res.statusText || REASONS[res.status] || ''}\r\nContent-Type: ${res.headers.get('content-type') ?? 'application/json'}\r\nConnection: close\r\n\r\n`);
+    if (req.method !== 'HEAD' && res.body) {
+      const reader = res.body.getReader();
+      try {
+        for (;;) {
+          while (paused && !dead) await new Promise((r) => { wake = r; });
+          if (dead) break;
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value?.length) emit(value);
+        }
+      } catch (e) { console.error(e); }
+      finally { if (dead) reader.cancel().catch(() => {}); }
+    }
+    finish();
+  }
+
+  return {
+    write(u8) {
+      if (dead || started) return;
+      const n = new Uint8Array(buf.length + u8.length); n.set(buf); n.set(u8, buf.length); buf = n;
+      tryParse();
+    },
+    end() {},
+    destroy() { dead = true; wake?.(); },
+    pause() { paused = true; },
+    resume() { paused = false; const w = wake; wake = null; w?.(); },
+    buffered: 0,
+  };
+}
+
+// ─── Linux (unkernel) ───────────────────────────
+async function bootLinux() {
+  state.vm = 'booting'; render();
+  let UK;
+  try { UK = await import(SDK_URL); }
+  catch (e) { console.error(e); state.vm = 'error'; render(); return; }
+  try {
+    const support = await UK.checkSupport();
+    if (!support.ok) { console.warn(support.problems); state.vm = 'unsupported'; render(); return; }
+    const toolBytes = Promise.all(GUEST_TOOLS.map(async ([src]) => new Uint8Array(await (await fetch(src)).arrayBuffer())));
+    vm = await UK.createKernel({ distro: DISTRO_URL, net: labNet({ [LAB_HOST]: gateway }), log: (m) => console.debug(m) });
+    const bins = await toolBytes;
+    for (let i = 0; i < GUEST_TOOLS.length; i++) {
+      const dest = GUEST_TOOLS[i][1];
+      await vm.exec('sh', ['-c', `cat > ${dest} && chmod 755 ${dest}`], { input: bins[i], user: 'root' });
+    }
+    await vm.exec('sh', ['-c', 'cat > /etc/profile.d/lab.sh'], { input: GUEST_PROFILE, user: 'root' });
+    await writeRequestFiles();
+    await openShell();
+    state.vm = 'ready'; render();
+  } catch (e) {
+    console.error(e); state.vm = 'error'; render();
+  }
+}
+
+// The ready-made request files (pytanie.json, …) in the current UI language.
+async function writeRequestFiles() {
+  if (!vm) return;
+  for (const [name, obj] of Object.entries(REQUEST_FILES[lang])) {
+    await vm.exec('sh', ['-c', `cat > ${HOME}/${name}`], { input: JSON.stringify(obj, null, 2) + '\n' });
+  }
+}
+
+async function openShell() {
+  el.termBoot.remove();
+  shell = await vm.spawn(undefined, undefined, { cols: term.cols, rows: term.rows, cwd: HOME });
+  shell.output.pipeTo(new WritableStream({ write: (b) => term.write(b) })).catch(() => {});
+  shell.ended.then(() => {
+    if (!vm) return;
+    term.write(`\r\n\x1b[33m${t('shell_restart')}\x1b[0m\r\n`);
+    openShell().catch((e) => console.error(e));
+  });
+  fitTerm();
+}
+
+function setupTerminal() {
+  term = new window.Terminal({
+    cursorBlink: true, fontSize: 15, lineHeight: 1.15, scrollback: 5000,
+    fontFamily: '"Roboto Mono", ui-monospace, Menlo, monospace',
+    // canvas colours: literal edulab hex (CSS vars do not resolve here)
+    theme: { background: '#1C1917', foreground: '#F5F3F0', cursor: '#FFD500', cursorAccent: '#1C1917',
+      selectionBackground: '#625B53', yellow: '#FFD500', brightYellow: '#FFD500',
+      blue: '#1E8FC2', brightBlue: '#1E8FC2', green: '#00A651', brightGreen: '#00A651', red: '#E5322D', brightRed: '#E5322D' },
+  });
+  fit = new window.FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open(el.termBox);
+  term.attachCustomKeyEventHandler((e) => {
+    if (e.type === 'keydown' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { runCheck(); return false; }
+    return true;
+  });
+  term.onData((d) => { if (shell) shell.write(d); });
+  new ResizeObserver(() => fitTerm()).observe(el.termBox);
+}
+
+async function runCheck() {
+  if (state.checking) return;
+  if (state.vm !== 'ready') { state.verdict = { state: 'bad', key: 'not_ready', detail: '' }; render(); announce(t('not_ready')); return; }
+  const i = state.step, ex = EXERCISES[i];
+  state.checking = true; state.verdict = { state: 'wait', key: 'checking', detail: '' }; render();
+  let out = 'OK';
+  if (ex.check) {
+    out = 'unknown';
+    try {
+      const r = await vm.exec('sh', ['-c', ex.check]);
+      out = (r.stdout || '').trim().split('\n').pop() || 'unknown';
+    } catch (e) { console.error(e); }
+  }
+  if (out === 'OK' && ex.host) out = ex.host(state.gateway) ?? 'OK';
+  state.checking = false;
+  if (state.step !== i) return;              // user moved on meanwhile
+  const [code, ...rest] = out.split('|');
+  const detail = rest.join('|').slice(0, 200);
+  if (code === 'OK') { state.done[i] = true; state.verdict = { state: 'ok', key: 'ok', detail: '' }; }
+  else { state.verdict = { state: 'bad', key: T.pl['r_' + code] ? 'r_' + code : 'r_unknown', detail }; }
+  render();
+  announce(verdictText());
+  el.verdict.scrollIntoView({ block: 'nearest', behavior: SMOOTH() });
+}
+function verdictText() {
+  if (!state.verdict.key) return '';
+  return state.verdict.detail ? `${t(state.verdict.key)} ${state.verdict.detail}` : t(state.verdict.key);
+}
+
+// ─── Render functions ───────────────────────────
+function renderI18n() {
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll('[data-lang-btn]').forEach((b) => {
+    const on = b.dataset.langBtn === lang;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
+  });
+  el.steps.setAttribute('aria-label', t('steps_label'));
+}
+
+function renderKey() {
+  const st = keyState();
+  document.querySelectorAll('[data-key-input]').forEach((inp) => {
+    if (document.activeElement !== inp && inp.value !== settings.keys.openai) inp.value = settings.keys.openai;
+  });
+  document.querySelectorAll('[data-key-status]').forEach((n) => { n.dataset.state = st; n.textContent = t('key_' + st); });
+}
+
+function renderVm() {
+  const map = { idle: 'chip-wait', booting: 'chip-wait', ready: 'chip-ok', error: 'chip-err', unsupported: 'chip-err' };
+  for (const chip of [el.vmChip, el.vmChipW]) {
+    chip.className = `edu-chip ${map[state.vm]}`;
+    chip.textContent = t('vm_' + state.vm);
+  }
+  const err = state.vm === 'unsupported' ? 'unsupported' : state.vm === 'error' ? 'boot_failed' : '';
+  el.supportErr.hidden = !err;
+  el.supportErr.innerHTML = err ? `<p>${t(err)}</p>` : '';
+  if (el.termBoot.isConnected) el.termBoot.textContent = err ? t(err) : t('term_booting');
+}
+
+function renderSteps() {
+  el.steps.innerHTML = EXERCISES.map((ex, i) => `
+    <button type="button" class="step" data-idx="${i}" data-done="${state.done[i]}" data-current="${i === state.step}"
+      aria-current="${i === state.step ? 'step' : 'false'}">
+      <span class="step-num">${i + 1}</span>
+      <span class="step-name">${esc(exText(ex, 't'))}</span>
+      <span class="step-state" aria-label="${state.done[i] ? t('done') : t('todo')}">${ic('check')}</span>
+    </button>`).join('');
+  icons(el.steps);
+  const cur = el.steps.querySelector('[data-current="true"]');   // phones: keep the current step in the scrolled row
+  if (cur && el.steps.scrollWidth > el.steps.clientWidth) el.steps.scrollLeft = cur.offsetLeft - (el.steps.clientWidth - cur.offsetWidth) / 2;
+}
+
+function renderTask() {
+  const ex = EXERCISES[state.step];
+  el.taskBadge.className = `badge tone-${ex.tone}`;
+  el.taskBadge.innerHTML = ic(ex.icon);
+  icons(el.taskBadge);
+  el.taskTitle.textContent = exText(ex, 't');
+  el.taskCount.textContent = `${t('exercise')} ${state.step + 1} ${t('of')} ${EXERCISES.length}`;
+  el.taskGoal.textContent = exText(ex, 'g');
+  el.taskConcept.textContent = exText(ex, 'c');
+  el.hintCmd.textContent = asTyped(exCmd(ex));
+  const own = ex.id === 'own';
+  el.ownField.hidden = !own;
+  el.ownQ.placeholder = t('own_placeholder');
+  if (own && el.ownQ.value !== state.ownQ) el.ownQ.value = state.ownQ;
+  el.partsList.innerHTML = ex.parts.map((p) => {
+    const [code, what] = t('p_' + p);
+    return `<div class="part"><dt><code>${esc(code)}</code></dt><dd>${esc(what)}</dd></div>`;
+  }).join('');
+  el.verdict.dataset.state = state.verdict.state;
+  el.verdict.textContent = verdictText();
+  el.btnCheck.disabled = state.checking;
+  const last = state.step === EXERCISES.length - 1;
+  el.btnNext.querySelector('span').textContent = last ? t('finish') : t('next');
+  $('#task-card').dataset.done = String(state.done[state.step]);
+  el.kMax.textContent = String(EXERCISES.length);
+}
+
+function renderGateway() {
+  el.gw.dataset.requests = String(state.gateway.length);
+  if (state.screen !== 'active') return;
+  el.gwUsed.textContent = `${t('gw_used')}: ${Math.min(state.gateway.length, LAB_REQUEST_LIMIT)}/${LAB_REQUEST_LIMIT} ${t('gw_limit')}`;
+  const rows = state.gateway.slice(-LOG_ROWS).reverse();
+  if (!rows.length) { el.gwBody.innerHTML = `<tr><td colspan="6" class="gw-empty">${esc(t('gw_empty'))}</td></tr>`; return; }
+  el.gwBody.innerHTML = rows.map((r) => {
+    const st = r.status === 0 ? 'chip-wait' : r.status < 300 ? 'chip-ok' : 'chip-err';
+    const keyChip = r.key === 'ok' ? 'chip-ok' : 'chip-err';
+    const tags = [r.system && 'system', r.json && 'json', r.stream && 'stream'].filter(Boolean).map((x) => `<span class="gw-tag">${x}</span>`).join('');
+    return `<tr data-status="${r.status}">
+      <td class="mono">${r.time.toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-GB')}</td>
+      <td class="mono">${esc(r.method)} ${esc(r.path)} ${tags}</td>
+      <td class="mono">${esc(r.model || '–')}</td>
+      <td><span class="edu-chip ${keyChip}">${esc(t('gw_key_' + r.key))}</span></td>
+      <td><span class="edu-chip ${st}">${r.status || '…'}</span></td>
+      <td class="num">${r.ptok != null ? `${r.ptok} / ${r.ctok}` : '–'}</td></tr>`;
+  }).join('');
+}
+
+function renderResults() {
+  el.resScore.textContent = `${doneCount()}/${EXERCISES.length}`;
+  el.resList.innerHTML = EXERCISES.map((ex, i) => `
+    <li data-done="${state.done[i]}"><span class="badge tone-${ex.tone}">${ic(ex.icon)}</span>
+      <span>${esc(exText(ex, 't'))}</span>
+      <span class="edu-chip res-state ${state.done[i] ? 'chip-ok' : 'chip-wait'}">${state.done[i] ? t('done') : t('todo')}</span></li>`).join('');
+  icons(el.resList);
+}
+
+function render() {
+  renderI18n();
+  for (const s of SCREENS) document.getElementById('scr-' + s).classList.toggle('on', s === state.screen);
+  renderVm();
+  renderKey();
+  if (state.screen === 'active') { renderSteps(); renderTask(); }
+  renderGateway();
+  if (state.screen === 'results') renderResults();
+  const pct = state.screen === 'results' ? 100 : Math.round((doneCount() / EXERCISES.length) * 100);
+  el.progress.firstElementChild.style.width = pct + '%';
+  el.progress.setAttribute('aria-valuenow', String(pct));
+  // agent-probeable DOM contract
+  Object.assign(app.dataset, { provider: settings.provider, model: settings.model, hasKey: String(keyState() === 'ok') });
+  Object.assign(app.dataset, {
+    screen: state.screen, step: String(state.step + 1), total: String(EXERCISES.length),
+    exercise: EXERCISES[state.step].id,
+    lang, vm: state.vm, done: String(doneCount()), verdict: state.verdict.state,
+    requests: String(state.gateway.length),
+  });
+  app.dataset.score = state.screen === 'results' ? String(doneCount()) : '';
+}
+
+// ─── Event listeners ────────────────────────────
+document.querySelectorAll('[data-lang-btn]').forEach((b) => b.addEventListener('click', () => {
+  lang = b.dataset.langBtn; localStorage.setItem('lang', lang); render();
+  writeRequestFiles().catch((e) => console.error(e));
+}));
+el.btnStart.addEventListener('click', () => go('active'));
+document.querySelectorAll('[data-key-input]').forEach((inp) => inp.addEventListener('input', () => {
+  settings.keys.openai = inp.value.trim(); saveSettings(); renderKey();
+  app.dataset.hasKey = String(keyState() === 'ok');
+}));
+el.btnCheck.addEventListener('click', runCheck);
+el.btnNext.addEventListener('click', nextStep);
+el.btnBack.addEventListener('click', () => go('active'));
+let typing = false;
+el.btnType.addEventListener('click', async () => {
+  if (typing) return;                        // a fast second click would type the command twice
+  if (!shell) { state.verdict = { state: 'bad', key: 'not_ready', detail: '' }; render(); return; }
+  const ex = EXERCISES[state.step];
+  if (ex.id === 'own' && !state.ownQ.trim()) {
+    state.verdict = { state: 'bad', key: 'r_needq', detail: '' }; render(); announce(t('r_needq')); el.ownQ.focus(); return;
+  }
+  typing = true;
+  try {
+    if (state.verdict.key === 'r_needq') { state.verdict = { state: 'idle', key: '', detail: '' }; render(); }
+    await freshPrompt();                     // drop anything half-typed, then type on a clean line
+    shell.write(asTyped(exCmd(ex)).replace(/\n/g, '\r'));
+    term.focus();
+  } finally { setTimeout(() => { typing = false; }, 400); }
+});
+el.ownQ.addEventListener('input', () => { state.ownQ = el.ownQ.value;
+  if (state.verdict.key === 'r_needq' && state.ownQ.trim()) { state.verdict = { state: 'idle', key: '', detail: '' }; renderTask(); } el.hintCmd.textContent = asTyped(exCmd(EXERCISES[state.step])); });
+el.ownQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.btnType.click(); } });
+el.steps.addEventListener('click', (e) => {
+  const b = e.target.closest('.step'); if (b) setStep(Number(b.dataset.idx));
+});
+document.addEventListener('keydown', (e) => {
+  if (termFocused() || e.altKey || e.metaKey) return;
+  const tag = document.activeElement?.tagName;
+  if (state.screen === 'welcome' && e.key === 'Enter' && tag !== 'BUTTON') { e.preventDefault(); go('active'); return; }
+  if (state.screen === 'active') {
+    if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); runCheck(); return; }
+    if (e.ctrlKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (/^[1-9]$/.test(e.key)) { const k = Number(e.key) - 1; if (k < EXERCISES.length) setStep(k); return; }
+    if (e.key === 'ArrowRight') { nextStep(); return; }
+    if (e.key === 'ArrowLeft') { prevStep(); return; }
+  }
+  if (state.screen === 'results' && e.key === 'ArrowLeft') { go('active'); }
+});
+addEventListener('resize', fitTerm);
+addEventListener('load', () => icons());
+
+// ─── Init ───────────────────────────────────────
+render();
+icons();
+if (window.Terminal && window.FitAddon) { setupTerminal(); bootLinux(); }
+else { state.vm = 'error'; render(); }
+
+// ─── Reveal ───
+const FONT_WAIT_MS = 1500;
+const BRAND_FONTS = ['400 1em Outfit', '700 1em Outfit', '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "Roboto Mono"'];
+Promise.race([
+  Promise.all(BRAND_FONTS.map((f) => document.fonts.load(f).catch(() => null))),
+  new Promise((r) => setTimeout(r, FONT_WAIT_MS)),
+]).then(() => document.documentElement.classList.add('app-ready'));
+</script>
+</body>
+</html>

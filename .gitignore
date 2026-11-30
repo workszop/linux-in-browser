@@ -1,0 +1,13 @@
+vendor/
+mockups/
+plans/
+superpowers/
+progress.md
+review*.md
+*.plan.md
+*.draft.*
+scratch/
+__pycache__/
+*.png.check
+check*.png
+student-test/
