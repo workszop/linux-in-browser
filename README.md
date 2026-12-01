@@ -5,19 +5,19 @@ Prawdziwy Linux (Alpine) uruchamiany w karcie przeglądarki przez
 jak aplikacje rozmawiają z modelem językowym przez API. Nie trzeba znać Linuksa:
 każde polecenie jest podane (przycisk „Wpisz za mnie”) i rozłożone na części.
 
-1. Pierwsze pytanie (`curl … --json @pytanie.json`)
+1. Pierwsze pytanie (`curl … --json '{"model": …, "messages": [{"role": "user", "content": "…"}]}'`)
 2. Zapisz odpowiedź (`> odpowiedz.json`)
 3. Wyciągnij sam tekst (`jq -r '.choices[0].message.content'`)
 4. Ile to kosztowało (`.usage`, tokeny)
-5. Twoje pytanie (`jq -n --arg` buduje zapytanie)
-6. Nadaj modelowi rolę (wiadomość `system`, `pirat.json`)
+5. Twoje pytanie (pole na stronie wstawia je do polecenia w miejsce `"content"`)
+6. Nadaj modelowi rolę (wiadomość `system`)
 7. Gdy coś pójdzie nie tak (bez klucza: 401, `error.message`)
 8. Dane zamiast zdań (`response_format: json_object`)
 9. Odpowiedź na żywo (`"stream": true`, `curl -N`)
 
-Gotowe pliki zapytań (`pytanie.json`, `pirat.json`, `sentyment.json`, `strumien.json`)
-leżą w katalogu domowym, więc nikt nie musi pisać JSON ręcznie. Każdy krok jest
-sprawdzany w systemie (pliki w `/home/user`) albo w dzienniku gatewaya.
+Każde polecenie to jedna linia, a pytanie i cała treść zapytania (JSON) są widoczne w poleceniu.
+Gdy krok ma kilka poleceń, łączy je `&&`, więc wystarcza jeden Enter.
+Każdy krok jest sprawdzany w systemie (pliki w `/home/user`) albo w dzienniku gatewaya.
 
 ## Gateway LLM i Twój klucz (`http://llm.lab/v1`)
 

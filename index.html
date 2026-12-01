@@ -205,7 +205,7 @@ details.more > summary::-webkit-details-marker { display: none; }
 details.more[open] > summary { border-bottom: 1px dashed var(--line-2); }
 .hint-body { padding: 14px 16px; display: grid; gap: 12px; }
 .hint-cmd { font-family: var(--font-mono); font-size: 14px; background: var(--ink); color: var(--paper); border-radius: var(--r-sm);
-  padding: 12px 14px; overflow-x: auto; white-space: pre; }
+  padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .verdict { min-height: 1.6em; margin: 0; font-weight: 600; }
 .verdict[data-state="ok"]  { color: var(--green-600); }
 .verdict[data-state="bad"] { color: var(--red-600); }
@@ -473,33 +473,28 @@ const LAB_MAX_BODY = 16384;
 const LOG_ROWS = 6;
 const GUEST_PROFILE = `export OPENAI_API_KEY=${LAB_KEY}\nexport OPENAI_BASE_URL=http://${LAB_HOST}/v1\n`;
 
-// Ready-made request files in the student's home folder (written once, in the UI language at boot).
+// The questions sent in each step, visible inside the command itself.
 const DEFAULT_Q = { pl: 'Czym jest sztuczna inteligencja? Odpowiedz jednym zdaniem.', en: 'What is artificial intelligence? Answer in one sentence.' };
-const REQUEST_FILES = {
-  pl: {
-    'pytanie.json': { model: MODEL, messages: [{ role: 'user', content: DEFAULT_Q.pl }] },
-    'pirat.json': { model: MODEL, messages: [
-      { role: 'system', content: 'Jesteś piratem. Odpowiadasz krótko, po piracku.' },
-      { role: 'user', content: 'Czym jest sztuczna inteligencja?' }] },
-    'sentyment.json': { model: MODEL, response_format: { type: 'json_object' }, messages: [
-      { role: 'user', content: 'Oceń nastrój zdania: Ten warsztat jest super! Zwróć JSON z polami sentyment (pozytywny, neutralny lub negatywny) i pewnosc (od 0 do 1).' }] },
-    'strumien.json': { model: MODEL, stream: true, messages: [{ role: 'user', content: 'Napisz krótki wiersz o terminalu, 12 wersów.' }] },
-  },
-  en: {
-    'pytanie.json': { model: MODEL, messages: [{ role: 'user', content: DEFAULT_Q.en }] },
-    'pirat.json': { model: MODEL, messages: [
-      { role: 'system', content: 'You are a pirate. Answer briefly, like a pirate.' },
-      { role: 'user', content: 'What is artificial intelligence?' }] },
-    'sentyment.json': { model: MODEL, response_format: { type: 'json_object' }, messages: [
-      { role: 'user', content: 'Rate the mood of this sentence: This workshop is great! Return JSON with the fields sentiment (positive, neutral or negative) and confidence (0 to 1).' }] },
-    'strumien.json': { model: MODEL, stream: true, messages: [{ role: 'user', content: 'Write a short poem about the terminal, 12 lines.' }] },
-  },
+const PROMPTS = {
+  pl: { sys: 'Jesteś piratem. Odpowiadasz krótko, po piracku.', role: 'Czym jest sztuczna inteligencja?',
+        json: 'Oceń nastrój zdania: Ten warsztat jest super! Zwróć JSON z polami sentyment i pewnosc.',
+        stream: 'Napisz krótki wiersz o terminalu, 12 wersów.' },
+  en: { sys: 'You are a pirate. Answer briefly, like a pirate.', role: 'What is artificial intelligence?',
+        json: 'Rate the mood of this sentence: This workshop is great! Return JSON with the fields sentiment and confidence.',
+        stream: 'Write a short poem about the terminal, 12 lines.' },
 };
 
-// Commands (same in both languages unless an object).
+// Commands: always single lines; several commands in one step are joined with &&.
 const OWN_PH = { pl: 'Tu wpisz swoje pytanie', en: 'Type your question here' };
 const shq = (q) => `'${String(q).replace(/'/g, `'\\''`)}'`;   // single-quote for the shell
-const CURL = 'curl -sS $OPENAI_BASE_URL/chat/completions \\\n  -H "Authorization: Bearer $OPENAI_API_KEY" \\\n  --json @';
+// JSON with a space after ":" and "," so beginners can read it.
+const jsonText = (v) => Array.isArray(v) ? `[${v.map(jsonText).join(', ')}]`
+  : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${jsonText(x)}`).join(', ')}}`
+  : JSON.stringify(v);
+const msg = (content, role = 'user') => ({ role, content });
+const curlChat = (req, flags = '-sS') =>
+  `curl ${flags} $OPENAI_BASE_URL/chat/completions -H "Authorization: Bearer $OPENAI_API_KEY" --json ${shq(jsonText(req))}`;
+const STREAM_TEXT = `jq --unbuffered -Rrj 'select(startswith("data: {")) | .[6:] | fromjson | .choices[0].delta.content // empty'`;
 const H = HOME;
 const needJson = (f) => `[ -f "${f}" ] || { echo nofile; exit; }; [ -s "${f}" ] || { echo empty; exit; }; jq -e . "${f}" >/dev/null 2>&1 || { echo notjson; exit; }; ` +
   `if jq -e '.error' "${f}" >/dev/null 2>&1; then echo "apierror|$(jq -r '.error.message' "${f}")"; exit; fi; `;
@@ -525,41 +520,40 @@ const chatOr = (code, pred) => (log) => chat(log, pred) ? null : (diagnose(log) 
 // host: check on the gateway log, returns null when fine or a reason code.
 const EXERCISES = [
   { id: 'send', icon: 'send', tone: 'grape',
-    cmd: CURL + 'pytanie.json',
-    parts: ['curl', 'silent', 'url', 'auth', 'json', 'slash'],
+    cmd: (L) => curlChat({ model: MODEL, messages: [msg(DEFAULT_Q[L])] }),
+    parts: ['curl', 'silent', 'url', 'auth', 'jsonq', 'content'],
     host: chatOr('nosend') },
   { id: 'save', icon: 'save', tone: 'blue',
-    cmd: CURL + 'pytanie.json \\\n  > odpowiedz.json',
+    cmd: (L) => `${curlChat({ model: MODEL, messages: [msg(DEFAULT_Q[L])] })} > odpowiedz.json`,
     parts: ['up', 'redirect'],
     check: `${needJson(`${H}/odpowiedz.json`)}jq -e '.choices[0].message.content | length > 0' ${H}/odpowiedz.json >/dev/null && echo OK || echo nocontent` },
   { id: 'text', icon: 'text-cursor-input', tone: 'yellow',
-    cmd: "jq -r '.choices[0].message.content' odpowiedz.json > tekst.txt\ncat tekst.txt",
+    cmd: () => "jq -r '.choices[0].message.content' odpowiedz.json > tekst.txt\ncat tekst.txt",
     parts: ['jq', 'path', 'raw', 'cat', 'and'],
     check: `[ -f ${H}/odpowiedz.json ] || { echo needsave; exit; }; [ -s ${H}/tekst.txt ] || { echo nofile; exit; }; jq -r '.choices[0].message.content' ${H}/odpowiedz.json | cmp -s - ${H}/tekst.txt && echo OK || echo wrongtext` },
   { id: 'tokens', icon: 'coins', tone: 'green',
-    cmd: "jq '.usage' odpowiedz.json\njq '.usage.total_tokens' odpowiedz.json > tokeny.txt",
+    cmd: () => "jq '.usage' odpowiedz.json\njq '.usage.total_tokens' odpowiedz.json > tokeny.txt",
     parts: ['usage', 'ptok', 'ctok', 'ttok', 'and'],
     check: `[ -f ${H}/odpowiedz.json ] || { echo needsave; exit; }; [ -f ${H}/tokeny.txt ] || { echo nofile; exit; }; n=$(tr -d ' \\t\\n' < ${H}/tokeny.txt); [ "$n" = "$(jq '.usage.total_tokens' ${H}/odpowiedz.json)" ] && echo OK || echo wrongnum` },
   { id: 'own', icon: 'message-square', tone: 'grape',
-    cmd: (q) => `jq -n --arg pytanie ${shq(q)} \\\n  '{model: "${MODEL}", messages: [{role: "user", content: $pytanie}]}' \\\n  > moje.json\ncat moje.json\n${CURL}moje.json`,
-    parts: ['jqn', 'shape', 'redirect2', 'json2', 'and'],
-    check: `f=${H}/moje.json; [ -f "$f" ] || { echo nofile; exit; }; jq -e '.messages[0].content | length > 0' "$f" >/dev/null 2>&1 && echo OK || echo badrequest`,
+    cmd: (L, q) => curlChat({ model: MODEL, messages: [msg(q)] }),
+    parts: ['content', 'jsonq'],
     host: chatOr('noown', (r) => r.user && ![DEFAULT_Q.pl, DEFAULT_Q.en, OWN_PH.pl, OWN_PH.en].includes(r.user)) },
   { id: 'role', icon: 'drama', tone: 'blue',
-    cmd: `cat pirat.json\n${CURL}pirat.json \\\n  | jq -r '.choices[0].message.content'`,
-    parts: ['system', 'pipe', 'and'],
+    cmd: (L) => `${curlChat({ model: MODEL, messages: [msg(PROMPTS[L].sys, 'system'), msg(PROMPTS[L].role)] })} | jq -r '.choices[0].message.content'`,
+    parts: ['system', 'pipe'],
     host: chatOr('nosystem', (r) => r.system) },
   { id: 'error', icon: 'shield-alert', tone: 'red',
-    cmd: 'curl -sS -i $OPENAI_BASE_URL/chat/completions \\\n  --json @pytanie.json',
+    cmd: (L) => `curl -sS -i $OPENAI_BASE_URL/chat/completions --json ${shq(jsonText({ model: MODEL, messages: [msg(DEFAULT_Q[L])] }))}`,
     parts: ['nokey', 'i', 'c401', 'msg'],
     host: (log) => log.some((r) => r.status === 401 && r.key === 'missing') ? null : 'no401' },
   { id: 'json', icon: 'braces', tone: 'yellow',
-    cmd: `cat sentyment.json\n${CURL}sentyment.json \\\n  > wynik.json\njq -r '.choices[0].message.content' wynik.json | jq .`,
+    cmd: (L) => `${curlChat({ model: MODEL, response_format: { type: 'json_object' }, messages: [msg(PROMPTS[L].json)] })} > wynik.json\njq -r '.choices[0].message.content' wynik.json | jq .`,
     parts: ['rf', 'fromjq', 'and'],
     check: `${needJson(`${H}/wynik.json`)}jq -e '.choices[0].message.content | fromjson' ${H}/wynik.json >/dev/null 2>&1 || { echo notjsoncontent; exit; }; jq -e '.choices[0].message.content | fromjson | (has("sentyment") or has("sentiment"))' ${H}/wynik.json >/dev/null && echo OK || echo nofield` },
   { id: 'stream', icon: 'radio', tone: 'green',
-    cmd: 'curl -sSN $OPENAI_BASE_URL/chat/completions \\\n  -H "Authorization: Bearer $OPENAI_API_KEY" \\\n  --json @strumien.json \\\n  | tee kawalki.txt \\\n  | jq --unbuffered -Rrj \'select(startswith("data: {")) | .[6:] | fromjson | .choices[0].delta.content // empty\'; echo\ngrep -m 1 \'"content":"[^"]\' kawalki.txt',
-    parts: ['stream', 'n', 'tee', 'jqs', 'grep', 'data', 'done', 'and'],
+    cmd: (L) => `${curlChat({ model: MODEL, stream: true, messages: [msg(PROMPTS[L].stream)] }, '-sSN')} | tee kawalki.txt | ${STREAM_TEXT}; echo\ngrep -m 1 '"content":"[^"]' kawalki.txt`,
+    parts: ['stream', 'n', 'tee', 'jqs', 'grep', 'done', 'and'],
     check: `f=${H}/kawalki.txt; [ -f "$f" ] || { echo nofile; exit; }; [ "$(grep -c '^data:' "$f")" -ge 3 ] || { echo fewchunks; exit; }; grep -q '^data: \\[DONE\\]' "$f" && echo OK || echo nodone`,
     host: chatOr('nostream', (r) => r.stream) },
 ];
@@ -617,19 +611,18 @@ const T = {
     r_notfound: 'Gateway nie zna tego adresu albo modelu (kod 404). Opis z API:',
     r_limit: 'Wyczerpano limit zapytań w tej sesji (kod 429). Odśwież stronę, aby zacząć od nowa.',
     r_server: 'Serwer modelu nie odpowiedział poprawnie. Spróbuj ponownie za chwilę. Opis:',
-    r_badrequest: 'Plik moje.json nie ma poprawnego pytania.',
     r_noown: 'Gateway nie widział jeszcze Twojego pytania. Wpisz je w polu „Twoje pytanie”, kliknij „Wpisz za mnie” i naciśnij Enter.',
     r_needq: 'Najpierw wpisz swoje pytanie w polu „Twoje pytanie”.',
     own_label: 'Twoje pytanie', own_placeholder: 'np. Jak działa ChatGPT?',
-    r_nosystem: 'Gateway nie widział jeszcze udanego zapytania z rolą system (plik pirat.json).',
+    r_nosystem: 'Gateway nie widział jeszcze udanego zapytania z rolą system. Wyślij polecenie z tego kroku.',
     r_no401: 'Gateway nie widział zapytania bez klucza. Uruchom polecenie bez linii z Authorization.',
-    r_notjsoncontent: 'Model odpowiedział zwykłym tekstem, a nie JSON. Wyślij plik sentyment.json.',
+    r_notjsoncontent: 'Model odpowiedział zwykłym tekstem, a nie JSON. Sprawdź, czy w poleceniu jest "response_format".',
     r_nofield: 'JSON od modelu nie ma pola sentyment.',
-    r_nostream: 'Gateway nie widział jeszcze zapytania ze strumieniowaniem (plik strumien.json).',
-    r_fewchunks: 'W pliku kawalki.txt jest za mało kawałków. Czy wysłano plik strumien.json?',
+    r_nostream: 'Gateway nie widział jeszcze zapytania ze strumieniowaniem. Wyślij polecenie z tego kroku.',
+    r_fewchunks: 'W pliku kawalki.txt jest za mało kawałków. Czy w poleceniu jest "stream": true?',
     r_nodone: 'Strumień nie doszedł do końca (brak data: [DONE]). Spróbuj jeszcze raz.',
     r_unknown: 'Nie udało się sprawdzić. Spróbuj jeszcze raz.',
-    ex_send_t: 'Pierwsze pytanie', ex_send_g: 'Wyślij do modelu pytanie z pliku pytanie.json. Odpowiedź pojawi się w terminalu jako JSON.',
+    ex_send_t: 'Pierwsze pytanie', ex_send_g: 'Wyślij do modelu pytanie „Czym jest sztuczna inteligencja?”. Pytanie widać w poleceniu, w polu "content". Odpowiedź pojawi się w terminalu jako JSON.',
     ex_send_c: 'API to adres, pod który program wysyła pytanie i dostaje odpowiedź. Odpowiedź przychodzi w JSON: to zapis danych dla programów – nazwa pola w cudzysłowie, dwukropek i wartość, np. "content": "Sztuczna inteligencja to…".',
     ex_save_t: 'Zapisz odpowiedź', ex_save_g: 'Wyślij to samo pytanie, ale zapisz odpowiedź do pliku odpowiedz.json.',
     ex_save_c: 'Program zwykle zapisuje odpowiedź, żeby z niej dalej korzystać. Na ekranie nic się wtedy nie pojawi i tak ma być.',
@@ -637,22 +630,22 @@ const T = {
     ex_text_c: 'Odpowiedź API to JSON: tekst modelu i dane techniczne. Aplikacja bierze z niego tylko to, czego potrzebuje.',
     ex_tokens_t: 'Ile to kosztowało', ex_tokens_g: 'Zobacz, ile tokenów zużyło pytanie, i zapisz łączną liczbę do tokeny.txt.',
     ex_tokens_c: 'Token to kawałek słowa. Za API płaci się za tokeny, więc dłuższe pytania i odpowiedzi kosztują więcej.',
-    ex_own_t: 'Twoje pytanie', ex_own_g: 'Wpisz własne pytanie w polu poniżej i kliknij „Wpisz za mnie”. Polecenie zbuduje z niego plik moje.json i wyśle go do modelu po jednym Enterze.',
+    ex_own_t: 'Twoje pytanie', ex_own_g: 'Wpisz własne pytanie w polu poniżej i kliknij „Wpisz za mnie”. Pytanie trafi do polecenia w miejsce "content", a jeden Enter wyśle je do modelu.',
     ex_own_c: 'Każde zapytanie do czatu ma ten sam kształt: nazwa modelu i lista wiadomości. Zmieniasz tylko treść.',
-    ex_role_t: 'Nadaj modelowi rolę', ex_role_g: 'Zajrzyj do pirat.json: pierwsza wiadomość ma rolę system. Wyślij ten plik i zobacz, jak zmienia się odpowiedź.',
+    ex_role_t: 'Nadaj modelowi rolę', ex_role_g: 'W poleceniu są dwie wiadomości: pierwsza ma rolę system i każe modelowi mówić jak pirat. Wyślij je i zobacz, jak zmienia się odpowiedź.',
     ex_role_c: 'Wiadomość system ustawia zachowanie modelu: ton, język, zasady. Tak firmy budują własne chatboty.',
     ex_error_t: 'Gdy coś pójdzie nie tak', ex_error_g: 'Wyślij pytanie bez klucza API i zobacz, jak serwer zgłasza błąd.',
     ex_error_c: 'API odpowiada kodem: 200 to sukces, 401 brak klucza, 429 za dużo zapytań. Opis błędu jest w polu error.message.',
-    ex_json_t: 'Dane zamiast zdań', ex_json_g: 'Wyślij sentyment.json. Model odpowie w JSON z polami, które program może od razu odczytać.',
+    ex_json_t: 'Dane zamiast zdań', ex_json_g: 'Poproś o ocenę nastroju zdania. Dzięki "response_format" model odpowie w JSON z polami, które program może od razu odczytać.',
     ex_json_c: 'Aplikacje potrzebują danych, nie zdań. Odpowiedź w JSON łatwo zapisać w bazie albo pokazać na ekranie.',
-    ex_stream_t: 'Odpowiedź na żywo', ex_stream_g: 'Wyślij strumien.json i obserwuj, jak tekst pojawia się kawałek po kawałku. Pierwsze słowa mogą pojawić się dopiero po kilku sekundach, bo model najpierw „myśli”. Na koniec zobaczysz jeden surowy kawałek.',
+    ex_stream_t: 'Odpowiedź na żywo', ex_stream_g: 'Wyślij zapytanie z "stream": true i obserwuj, jak tekst pojawia się kawałek po kawałku. Pierwsze słowa mogą pojawić się dopiero po kilku sekundach, bo model najpierw „myśli”. Na koniec zobaczysz jeden surowy kawałek.',
     ex_stream_c: 'Tak działa „pisanie” w oknie czatu: tekst przychodzi małymi porcjami, zanim model skończy.',
     p_curl: ['curl', 'program, który wysyła zapytania przez internet'],
     p_silent: ['-sS', 'nie pokazuj paska postępu, ale pokaż błędy'],
     p_url: ['$OPENAI_BASE_URL/chat/completions', 'adres API czatu (zobacz go: echo $OPENAI_BASE_URL)'],
     p_auth: ['-H "Authorization: Bearer $OPENAI_API_KEY"', 'nagłówek z kluczem API, który mówi serwerowi, kim jesteś'],
-    p_json: ['--json @pytanie.json', 'wyślij zawartość pliku jako JSON (zobacz go: cat pytanie.json)'],
-    p_slash: ['\\ na końcu linii', 'polecenie ciągnie się w następnej linii'],
+    p_jsonq: ["--json '{…}'", 'treść zapytania w JSON, w apostrofach: nazwa modelu (model) i lista wiadomości (messages)'],
+    p_content: ['"content": "…"', 'treść wiadomości, czyli Twoje pytanie do modelu'],
     p_up: ['↑', 'strzałka w górę przywołuje poprzednie polecenie, dopisz tylko końcówkę'],
     p_redirect: ['> odpowiedz.json', 'zamiast na ekran, zapisz wynik do pliku'],
     p_jq: ['jq', 'program do czytania JSON'],
@@ -663,20 +656,16 @@ const T = {
     p_ptok: ['prompt_tokens', 'tokeny Twojego pytania'],
     p_ctok: ['completion_tokens', 'tokeny odpowiedzi, razem z „myśleniem” modelu (reasoning_tokens)'],
     p_ttok: ['total_tokens', 'suma, za którą się płaci'],
-    p_jqn: ["jq -n --arg pytanie '…'", 'zbuduj nowy JSON i wstaw do niego Twoje pytanie (apostrofy chronią znaki takie jak ! czy $)'],
     p_and: ['&& \\', 'gdy polecenie się uda, uruchom następne; Enter naciskasz raz, na końcu'],
-    p_shape: ['{model: …, messages: […]}', 'wzór zapytania: model i lista wiadomości'],
-    p_redirect2: ['> moje.json', 'zapisz gotowe zapytanie do pliku'],
-    p_json2: ['--json @moje.json', 'wyślij Twój plik do modelu'],
     p_system: ['"role": "system"', 'instrukcja dla modelu, której użytkownik czatu nie widzi'],
     p_pipe: ["| jq -r '.choices[0].message.content'", 'znak | przekazuje odpowiedź do jq, który pokaże sam tekst'],
     p_nokey: ['brak -H "Authorization…"', 'serwer nie wie, kim jesteś'],
     p_i: ['-i', 'pokaż też nagłówki odpowiedzi, w tym kod HTTP'],
     p_c401: ['HTTP/1.1 401 Unauthorized', 'kod 401 – brak dostępu (nieupoważniony)'],
     p_msg: ['error.message', 'opis błędu dla człowieka'],
-    p_rf: ['"response_format": {"type": "json_object"}', 'w pliku: model musi odpowiedzieć poprawnym JSON'],
+    p_rf: ['"response_format": {"type": "json_object"}', 'model musi odpowiedzieć poprawnym JSON'],
     p_fromjq: ['| jq .', 'sprawdź i ładnie wypisz JSON od modelu'],
-    p_stream: ['"stream": true', 'w pliku: wysyłaj odpowiedź kawałkami'],
+    p_stream: ['"stream": true', 'wysyłaj odpowiedź kawałkami'],
     p_n: ['-N', 'pokazuj kawałki od razu, bez czekania na koniec'],
     p_tee: ['| tee kawalki.txt', 'zapisz surowe kawałki do pliku i przekaż je dalej'],
     p_jqs: ['jq --unbuffered -Rrj …', 'z każdego kawałka wypisz tylko nowy fragment tekstu (delta.content), od razu'],
@@ -745,19 +734,18 @@ const T = {
     r_notfound: 'The gateway doesn\'t know this address or model (code 404). API message:',
     r_limit: 'This session\'s request limit is used up (code 429). Reload the page to start over.',
     r_server: 'The model server didn\'t answer properly. Try again in a moment. Details:',
-    r_badrequest: 'moje.json doesn\'t hold a valid question.',
     r_noown: 'The gateway hasn\'t seen your question yet. Type it in the "Your question" field, click "Type it for me" and press Enter.',
     r_needq: 'First type your question in the "Your question" field.',
     own_label: 'Your question', own_placeholder: 'e.g. How does ChatGPT work?',
-    r_nosystem: 'The gateway hasn\'t seen a successful request with a system role yet (file pirat.json).',
+    r_nosystem: 'The gateway hasn\'t seen a successful request with a system role yet. Send the command from this step.',
     r_no401: 'The gateway hasn\'t seen a request without a key. Run the command without the Authorization line.',
-    r_notjsoncontent: 'The model replied with plain text, not JSON. Send the file sentyment.json.',
+    r_notjsoncontent: 'The model replied with plain text, not JSON. Check that the command contains "response_format".',
     r_nofield: 'The model\'s JSON has no sentiment field.',
-    r_nostream: 'The gateway hasn\'t seen a streaming request yet (file strumien.json).',
-    r_fewchunks: 'kawalki.txt has too few pieces. Did you send strumien.json?',
+    r_nostream: 'The gateway hasn\'t seen a streaming request yet. Send the command from this step.',
+    r_fewchunks: 'kawalki.txt has too few pieces. Does the command contain "stream": true?',
     r_nodone: 'The stream didn\'t finish (no data: [DONE]). Try again.',
     r_unknown: 'The check failed to run. Try again.',
-    ex_send_t: 'First question', ex_send_g: 'Send the question from pytanie.json to the model. The answer appears in the terminal as JSON.',
+    ex_send_t: 'First question', ex_send_g: 'Send the question "What is artificial intelligence?" to the model. You can see the question in the command, in the "content" field. The answer appears in the terminal as JSON.',
     ex_send_c: 'An API is an address where a program sends a question and gets an answer. The answer comes back in JSON: a way of writing data for programs – a field name in quotes, a colon and a value, e.g. "content": "Artificial intelligence is…".',
     ex_save_t: 'Save the answer', ex_save_g: 'Send the same question, but save the answer to the file odpowiedz.json.',
     ex_save_c: 'A program usually saves the answer to use it later. Nothing shows on screen then, and that is expected.',
@@ -765,22 +753,22 @@ const T = {
     ex_text_c: 'An API reply is JSON: the model\'s text plus technical data. An app takes only what it needs.',
     ex_tokens_t: 'What did it cost', ex_tokens_g: 'See how many tokens the question used and save the total to tokeny.txt.',
     ex_tokens_c: 'A token is a piece of a word. API use is paid per token, so longer questions and answers cost more.',
-    ex_own_t: 'Your question', ex_own_g: 'Type your own question in the field below and click "Type it for me". The command builds moje.json from it and sends it to the model after one Enter.',
+    ex_own_t: 'Your question', ex_own_g: 'Type your own question in the field below and click "Type it for me". The question goes into the command as "content", and one Enter sends it to the model.',
     ex_own_c: 'Every chat request has the same shape: the model name and a list of messages. You only change the content.',
-    ex_role_t: 'Give the model a role', ex_role_g: 'Look inside pirat.json: the first message has the system role. Send the file and see how the answer changes.',
+    ex_role_t: 'Give the model a role', ex_role_g: 'The command has two messages: the first has the system role and tells the model to talk like a pirate. Send them and see how the answer changes.',
     ex_role_c: 'The system message sets the model\'s behaviour: tone, language, rules. This is how companies build their own chatbots.',
     ex_error_t: 'When something goes wrong', ex_error_g: 'Send the question without the API key and see how the server reports the error.',
     ex_error_c: 'The API answers with a code: 200 is success, 401 a missing key, 429 too many requests. The details are in error.message.',
-    ex_json_t: 'Data, not sentences', ex_json_g: 'Send sentyment.json. The model answers in JSON with fields a program can read right away.',
+    ex_json_t: 'Data, not sentences', ex_json_g: 'Ask for a mood rating of a sentence. Thanks to "response_format" the model answers in JSON with fields a program can read right away.',
     ex_json_c: 'Apps need data, not sentences. A JSON answer is easy to store in a database or show on screen.',
-    ex_stream_t: 'Live answer', ex_stream_g: 'Send strumien.json and watch the text appear piece by piece. The first words may take a few seconds, because the model "thinks" first. At the end you see one raw piece.',
+    ex_stream_t: 'Live answer', ex_stream_g: 'Send a request with "stream": true and watch the text appear piece by piece. The first words may take a few seconds, because the model "thinks" first. At the end you see one raw piece.',
     ex_stream_c: 'This is how a chat window "types": the text arrives in small pieces before the model has finished.',
     p_curl: ['curl', 'a program that sends requests over the internet'],
     p_silent: ['-sS', 'hide the progress bar, but show errors'],
     p_url: ['$OPENAI_BASE_URL/chat/completions', 'the chat API address (see it: echo $OPENAI_BASE_URL)'],
     p_auth: ['-H "Authorization: Bearer $OPENAI_API_KEY"', 'a header with the API key that tells the server who you are'],
-    p_json: ['--json @pytanie.json', 'send the file\'s content as JSON (see it: cat pytanie.json)'],
-    p_slash: ['\\ at the end of a line', 'the command continues on the next line'],
+    p_jsonq: ["--json '{…}'", 'the request body in JSON, in apostrophes: the model name (model) and a list of messages (messages)'],
+    p_content: ['"content": "…"', 'the message text, that is your question to the model'],
     p_up: ['↑', 'the up arrow brings back the previous command; add only the ending'],
     p_redirect: ['> odpowiedz.json', 'save the output to a file instead of the screen'],
     p_jq: ['jq', 'a program that reads JSON'],
@@ -791,20 +779,16 @@ const T = {
     p_ptok: ['prompt_tokens', 'tokens of your question'],
     p_ctok: ['completion_tokens', 'tokens of the answer, including the model\'s "thinking" (reasoning_tokens)'],
     p_ttok: ['total_tokens', 'the total you pay for'],
-    p_jqn: ["jq -n --arg pytanie '…'", 'build a new JSON and put your question in it (the apostrophes protect characters like ! or $)'],
     p_and: ['&& \\', 'if the command succeeds, run the next one; you press Enter once, at the end'],
-    p_shape: ['{model: …, messages: […]}', 'the request template: model and a list of messages'],
-    p_redirect2: ['> moje.json', 'save the finished request to a file'],
-    p_json2: ['--json @moje.json', 'send your file to the model'],
     p_system: ['"role": "system"', 'an instruction for the model that chat users don\'t see'],
     p_pipe: ["| jq -r '.choices[0].message.content'", 'the | sign passes the reply to jq, which shows just the text'],
     p_nokey: ['no -H "Authorization…"', 'the server doesn\'t know who you are'],
     p_i: ['-i', 'also show the reply headers, including the HTTP code'],
     p_c401: ['HTTP/1.1 401 Unauthorized', 'code 401 – no access'],
     p_msg: ['error.message', 'the error description for people'],
-    p_rf: ['"response_format": {"type": "json_object"}', 'in the file: the model must reply with valid JSON'],
+    p_rf: ['"response_format": {"type": "json_object"}', 'the model must reply with valid JSON'],
     p_fromjq: ['| jq .', 'check and pretty-print the model\'s JSON'],
-    p_stream: ['"stream": true', 'in the file: send the answer in pieces'],
+    p_stream: ['"stream": true', 'send the answer in pieces'],
     p_n: ['-N', 'show the pieces at once, without waiting for the end'],
     p_tee: ['| tee kawalki.txt', 'save the raw pieces to a file and pass them on'],
     p_jqs: ['jq --unbuffered -Rrj …', 'from each piece print only the new bit of text (delta.content), right away'],
@@ -841,16 +825,9 @@ function keyState() {
 }
 function redact(text) { return String(text).replace(/sk-[A-Za-z0-9_\-*.]{4,}/g, 'sk-…'); }
 function exText(ex, part) { return t(`ex_${ex.id}_${part}`); }
-function exCmd(ex) {
-  if (typeof ex.cmd === 'function') return ex.cmd(state.ownQ.trim() || OWN_PH[lang]);
-  return typeof ex.cmd === 'string' ? ex.cmd : ex.cmd[lang];
-}
-// Several commands become one: each line continues the next (\ or && \), so nothing
-// runs until the single Enter at the end, and "Type it for me" never runs a line early.
-function asTyped(cmd) {
-  const lines = cmd.split('\n');
-  return lines.map((l, i) => (i === lines.length - 1 || /\\$/.test(l) ? l : `${l} && \\`)).join('\n');
-}
+function exCmd(ex) { return ex.cmd(lang, state.ownQ.trim() || OWN_PH[lang]); }
+// What is shown and typed: one line; several commands are joined with && so one Enter runs them all.
+function asTyped(cmd) { return cmd.split('\n').join(' && '); }
 
 // ─── State ──────────────────────────────────────
 const state = {
@@ -1106,19 +1083,10 @@ async function bootLinux() {
       await vm.exec('sh', ['-c', `cat > ${dest} && chmod 755 ${dest}`], { input: bins[i], user: 'root' });
     }
     await vm.exec('sh', ['-c', 'cat > /etc/profile.d/lab.sh'], { input: GUEST_PROFILE, user: 'root' });
-    await writeRequestFiles();
     await openShell();
     state.vm = 'ready'; render();
   } catch (e) {
     console.error(e); state.vm = 'error'; render();
-  }
-}
-
-// The ready-made request files (pytanie.json, …) in the current UI language.
-async function writeRequestFiles() {
-  if (!vm) return;
-  for (const [name, obj] of Object.entries(REQUEST_FILES[lang])) {
-    await vm.exec('sh', ['-c', `cat > ${HOME}/${name}`], { input: JSON.stringify(obj, null, 2) + '\n' });
   }
 }
 
@@ -1309,7 +1277,6 @@ function render() {
 // ─── Event listeners ────────────────────────────
 document.querySelectorAll('[data-lang-btn]').forEach((b) => b.addEventListener('click', () => {
   lang = b.dataset.langBtn; localStorage.setItem('lang', lang); render();
-  writeRequestFiles().catch((e) => console.error(e));
 }));
 el.btnStart.addEventListener('click', () => go('active'));
 document.querySelectorAll('[data-key-input]').forEach((inp) => inp.addEventListener('input', () => {
