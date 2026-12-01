@@ -17,18 +17,18 @@ każde polecenie jest podane (przycisk „Wpisz za mnie”) i rozłożone na cz�
 
 Gotowe pliki zapytań (`pytanie.json`, `pirat.json`, `sentyment.json`, `strumien.json`)
 leżą w katalogu domowym, więc nikt nie musi pisać JSON ręcznie. Każdy krok jest
-sprawdzany w systemie (pliki w `/home/user`) albo w dzienniku bramy.
+sprawdzany w systemie (pliki w `/home/user`) albo w dzienniku gatewaya.
 
-## Brama LLM i Twój klucz (`http://llm.lab/v1`)
+## Gateway LLM i Twój klucz (`http://llm.lab/v1`)
 
 Gość wysyła zapytania na `$OPENAI_BASE_URL` (`http://llm.lab/v1`) z kluczem warsztatowym
-`$OPENAI_API_KEY`. Odpowiada na nie brama w stronie (własny backend sieciowy unkernel, bo
+`$OPENAI_API_KEY`. Odpowiada na nie gateway w stronie (własny backend sieciowy unkernel, bo
 wbudowany `fetchRoutes` obsługuje tylko GET/HEAD): sprawdza klucz warsztatowy (401), model
 (tylko `gpt-6-luna`), JSON i limit 40 zapytań na sesję (429), a potem wysyła zapytanie prosto
 do `api.openai.com` z **kluczem OpenAI wklejonym przez osobę uczącą się**. Klucz jest
 zapisany tylko w `localStorage` tej przeglądarki, terminal go nie widzi, a strona nie wysyła
 go nigdzie poza OpenAI. Każde zapytanie jest płatne na koncie właściciela klucza.
-Panel „Co widzi brama” pokazuje każde zapytanie.
+Panel „Co widzi gateway” pokazuje każde zapytanie.
 
 ## Strona publiczna
 
